@@ -44,7 +44,7 @@
             try
             {
                 var oldUser = Db.Users.Where(a => a.ID == oldUserID).FirstOrDefault();
-                if (oldUser != null)
+                if (oldUser == null)
                     return (true, "There is no user in DB");
                 oldUser.FullName = newuser.FullName;
                 oldUser.Email = newuser.Email;
