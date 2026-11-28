@@ -1,8 +1,24 @@
 ﻿namespace Hospital.DAL.Repo.Implementation
 {
-    internal class PatientRepo : IPatientRepo
+    public class PatientRepo : IPatientRepo
     {
         private readonly HospitalDbContext Db = new HospitalDbContext();
+
+       
+        public (bool, string?,Patient?) GetByFilter(Expression<Func<Patient, bool>> filter)
+        {
+            try
+            {
+                var result = Db.Patients.Where(filter).FirstOrDefault();
+                if (result != null)
+                    return (false, null, result);
+                return (true, "There is no Data", null);
+            }
+            catch (Exception ex)
+            {
+                return (true, ex.Message, null);
+            }
+        }
 
         (bool, string?) IPatientRepo.Create(Patient patient)
         {
@@ -77,10 +93,7 @@
             }
         }
 
-        (bool, string?, List<Patient>?) IPatientRepo.GetAll()
-        {
-            throw new NotImplementedException();
-        }
+        
 
         (bool, string?, Patient?) IPatientRepo.GetByID(string PatientID)
         {
