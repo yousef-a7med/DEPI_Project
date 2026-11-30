@@ -1,0 +1,28 @@
+﻿@using Hospital.BLL.ModelVM.AcountVM
+@model RegisterUserVM
+<form asp-action="Registar" asp-controller="AcountController">
+    <div class="form-Name">
+        <label for="exampleInputName1">UsarName</label>
+        <input asp-for="UserName" type="text" class="form-control" id="UserName" >
+        <span class="text-danger" asp-validation-for="UserName"> </span>
+    </div>
+    <div class="form-Name">
+        <label for="exampleInputName1">Email</label>
+        <input asp-for="Email" type="Email" class="form-control" id="Email">
+        <span class="text-danger" asp-validation-for="Email"> </span>
+        </div>
+    <div class="form-Name">
+        <label for="exampleInputName1">Password</label>
+        <input asp-for="Password" type="Password" class="form-control" id="Password">
+        <span class="text-danger" asp-validation-for="Password"> </span>
+        </div>
+    <div class="form-Name">
+        <label for="exampleInputName1">FullName</label>
+        <input asp-for="FullName" type="text" class="form-control" id="FullName">
+        <span class="text-danger" asp-validation-for="FullName"> </span>
+      </div>
+      <center> 
+        <button class="btn btn-success" type="submit"> Register </button>
+          </center>
+     
+</form>

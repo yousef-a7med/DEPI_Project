@@ -3,7 +3,11 @@ namespace Hospital.DAL.Repo.Implementation
 {
     internal class MedicalRecordRepo : IMedicalRecordRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public MedicalRecordRepo(HospitalDbContext Db)
+        {
+                this.Db = Db;
+        }
 
         (bool, string?) IMedicalRecordRepo.Create(MedicalRecord medicalRecord)
         {

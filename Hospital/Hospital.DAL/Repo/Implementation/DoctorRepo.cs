@@ -3,8 +3,12 @@ namespace Hospital.DAL.Repo.Implementation
 {
     public class DoctorRepo : IDoctorRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
-    
+        private readonly HospitalDbContext Db;
+        public DoctorRepo(HospitalDbContext Db)
+        {
+            this.Db = Db;
+        }
+
         public (bool, string?) Create(Doctor doctor)
 
         { 

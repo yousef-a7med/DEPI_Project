@@ -2,7 +2,11 @@
 {
     public class UserService : IUserService
     {
-        private IUserRepo userRepo = new UserRepo();
+        private IUserRepo userRepo;
+        public UserService(IUserRepo userRepo)
+        {
+                this.userRepo = userRepo;
+        }
         public (bool, string?) Create(CreateUserVM createUserVM)
         {
             try

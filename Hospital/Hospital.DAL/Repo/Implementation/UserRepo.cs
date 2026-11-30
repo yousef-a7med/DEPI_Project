@@ -2,7 +2,12 @@
 {
     public class UserRepo : IUserRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public UserRepo(HospitalDbContext Db)
+        {
+                this.Db = Db;
+        }
+
         (bool, string?) IUserRepo.Create(User user)
         {
             try

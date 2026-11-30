@@ -1,7 +1,49 @@
+using Hospital.DAL.DataBase;
+using Hospital.DAL.Entities;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// Enhancement ConnectionString
+var connectionString = builder.Configuration.GetConnectionString("Hospital");
+
+builder.Services.AddDbContext<HospitalDbContext>(options =>
+options.UseSqlServer(connectionString));
+
+//Identity
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+.AddCookie(CookieAuthenticationDefaults.AuthenticationScheme,
+options =>
+{ 
+options.LoginPath = new PathString("/Account/Login");
+options.AccessDeniedPath = new PathString("/Account/Login");
+
+});
+builder.Services.AddIdentityCore<User>(options => options.SignIn.RequireConfirmedAccount = true)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<HospitalDbContext>()
+
+    .AddTokenProvider<DataProtectorTokenProvider<User>>(TokenOptions.DefaultProvider);
+
+
+
+builder.Services.AddIdentity<User, IdentityRole>(options =>
+{
+
+    // Default Password settings.
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequiredLength = 6;
+    options.Password.RequiredUniqueChars = 0;
+}).AddEntityFrameworkStores<HospitalDbContext>();
 
 var app = builder.Build();
 
@@ -15,7 +57,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

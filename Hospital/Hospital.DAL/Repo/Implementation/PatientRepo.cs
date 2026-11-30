@@ -2,9 +2,13 @@
 {
     public class PatientRepo : IPatientRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public PatientRepo(HospitalDbContext Db)
+        {
+                this.Db = Db;
+        }
 
-       
+
         public (bool, string?,Patient?) GetByFilter(Expression<Func<Patient, bool>> filter)
         {
             try

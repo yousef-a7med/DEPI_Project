@@ -3,7 +3,12 @@ namespace Hospital.DAL.Repo.Implementation
 {
     internal class MedicationRepo : IMedicationRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public MedicationRepo(HospitalDbContext Db)
+        {
+            this.Db = Db;
+                
+        }
 
         (bool, string?) IMedicationRepo.Create(Medication medication)
         {
@@ -12,7 +17,7 @@ namespace Hospital.DAL.Repo.Implementation
                 var result = Db.Medications.Add(medication);
                 Db.SaveChanges();
                 
-                if (result.Entity.MedicationsId == 0)
+               // if (result.Entity.medicationsId == 0)
                     return (true, "Medication Not Added in DB");
 
                 return (false, null);

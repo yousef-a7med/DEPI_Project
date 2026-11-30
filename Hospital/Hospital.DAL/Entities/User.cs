@@ -1,7 +1,8 @@
 ﻿using Hospital.DAL.Enum;
+using Microsoft.AspNetCore.Identity;
 namespace Hospital.DAL.Entities
 {
-    public class User: AdminConfig
+    public class User :IdentityUser
     {
         public string ID { get; set;}
         public  string FullName { get; set; }

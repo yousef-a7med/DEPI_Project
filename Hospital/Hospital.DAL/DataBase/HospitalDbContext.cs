@@ -1,13 +1,19 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 namespace Hospital.DAL.DataBase
 {
-    public class HospitalDbContext:DbContext
+    public class HospitalDbContext:IdentityDbContext
     {
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        public HospitalDbContext(DbContextOptions<HospitalDbContext> options) : base(options)
         {
-            optionsBuilder.UseSqlServer("Server=yousefa7med;Database=Hospital_Dev;Trusted_Connection=True;TrustServerCertificate=True;");
+
         }
-         public DbSet<User> Users{ get; set; }
+
+        //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        //{
+        //    optionsBuilder.UseSqlServer("Server=yousefa7med;Database=Hospital_Dev;Trusted_Connection=True;TrustServerCertificate=True;");
+        //}
+        public DbSet<User> Users{ get; set; }
          public DbSet<Patient> Patients { get; set; }
          public DbSet<Nurse> Nurses { get; set; }
          public DbSet<PrescriptionItem> PrescriptionItems { get; set; }

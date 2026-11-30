@@ -6,7 +6,7 @@ namespace Hospital.PL.Controllers
 {
     public class UserController : Controller
     {
-        HospitalDbContext Db = new HospitalDbContext();
+   //     HospitalDbContext Db = new HospitalDbContext();
         public IActionResult Create()
         {
 
@@ -19,10 +19,10 @@ namespace Hospital.PL.Controllers
             return View();
         }
 
-        public IActionResult GetAll(User User)
-        {
-            var result = Db.Users.ToList();
-            return View(result);
-        }
+        //public IActionResult GetAll(User User)
+        //{
+        //    var result = Db.Users.ToList();
+        //    return View(result);
+        //}
     }
 }

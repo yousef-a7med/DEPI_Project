@@ -2,7 +2,11 @@
 {
     public class NurseRepo : INurseRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public NurseRepo(HospitalDbContext Db)
+        {
+                this.Db = Db;
+        }
 
         public (bool, string?) Create(Nurse nurse)
         {
