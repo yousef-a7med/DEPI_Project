@@ -32,7 +32,7 @@ namespace Hospital.DAL.Repo.Implementation
         {
             try
             {
-                var med = Db.Medications.FirstOrDefault(p => p.MedicationsId == medicationId);
+                var med = Db.Medications.FirstOrDefault(p => p.MedicationId == medicationId);
 
                 if (med == null)
                     return (true, "Medication is not Found in DB");
@@ -52,7 +52,7 @@ namespace Hospital.DAL.Repo.Implementation
         {
             try
             {
-                var oldMed = Db.Medications.Where(a => a.MedicationsId == oldMedicationId).FirstOrDefault();
+                var oldMed = Db.Medications.Where(a => a.MedicationId == oldMedicationId).FirstOrDefault();
 
                 if (oldMed == null)
                     return (true, "There is no Medication in DB");
@@ -106,7 +106,7 @@ namespace Hospital.DAL.Repo.Implementation
         {
             try
             {
-                var med = Db.Medications.FirstOrDefault(u => u.MedicationsId == medicationId);
+                var med = Db.Medications.FirstOrDefault(u => u.MedicationId == medicationId);
                 if (med == null)
                     return (true, "Medication is not Found in DB", null);
 
