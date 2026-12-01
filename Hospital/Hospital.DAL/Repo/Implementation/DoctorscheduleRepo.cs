@@ -3,7 +3,11 @@ namespace Hospital.DAL.Repo.Implementation
 {
     public class DoctorscheduleRepo : IDoctorScheduleRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public DoctorscheduleRepo(HospitalDbContext Db)
+        {
+                this.Db = Db;
+        }
         public (bool, string?) Create(DoctorSchedule schedule)
         {
             try

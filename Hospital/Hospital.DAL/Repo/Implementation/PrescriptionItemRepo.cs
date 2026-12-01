@@ -3,7 +3,11 @@ namespace Hospital.DAL.Repo.Implementation
 {
     internal class PrescriptionItemRepo : IPrescriptionItemRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public PrescriptionItemRepo(HospitalDbContext Db)
+        {
+                this.Db = Db;
+        }
 
         (bool, string?) IPrescriptionItemRepo.Create(PrescriptionItem prescriptionItem)
         {

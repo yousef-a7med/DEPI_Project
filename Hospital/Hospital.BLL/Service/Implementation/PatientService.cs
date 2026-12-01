@@ -2,7 +2,11 @@
 {
     public class PatientService : IPatientService
     {
-        private IPatientRepo patientRepo = new PatientRepo();
+        private IPatientRepo patientRepo;
+        public PatientService(IPatientRepo patientRepo)
+        {
+                this.patientRepo=patientRepo;
+        }
         (bool, string? ) IPatientService.Create(CreatePatientVM createpatientVM)
         {
             try
