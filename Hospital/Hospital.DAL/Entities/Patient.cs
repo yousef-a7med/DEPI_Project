@@ -1,9 +1,10 @@
-﻿using Hospital.DAL.Enum;
-namespace Hospital.DAL.Entities
+﻿namespace Hospital.DAL.Entities
 {
     public class Patient : AdminConfig
     {
+        public string Email { get; set; }
         public  string ID { get; set; }
+        public string UserName { get; set; }
         public Gender Gender { get; set; }
         public  BloodType BloodType { get; set; }
         public  DateTime BirthDate { get; set; }

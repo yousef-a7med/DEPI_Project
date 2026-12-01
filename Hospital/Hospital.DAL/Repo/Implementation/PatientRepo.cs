@@ -46,7 +46,7 @@
             try
             {
                 var patient = Db.Patients.FirstOrDefault(p => p.ID == PatientID);
-                if (patient.ID == null)
+                if (patient is null)
                     return (true, "User is not Found in DB");
 
                 Db.Patients.Remove(patient);
@@ -65,13 +65,15 @@
             try
             {
                 var oldPatient = Db.Patients.Where(a => a.ID == oldPatientID).FirstOrDefault();
-                if (oldPatient != null)
+                if (oldPatient is null)
                     return (true, "There is no patient in DB");
 
-                newPatient.BirthDate = oldPatient.BirthDate;
-                newPatient.BloodType = oldPatient.BloodType;
-                newPatient.Allergies = oldPatient.Allergies;
-                newPatient.Gender = oldPatient.Gender;
+                oldPatient.UserName = newPatient.UserName;
+                oldPatient.Email = newPatient.Email;
+                oldPatient.BirthDate = newPatient.BirthDate;
+                oldPatient.BloodType = newPatient.BloodType;
+                oldPatient.Allergies = newPatient.Allergies;
+                oldPatient.Gender = newPatient.Gender;
                 Db.SaveChanges();
 
                 return (true, null);

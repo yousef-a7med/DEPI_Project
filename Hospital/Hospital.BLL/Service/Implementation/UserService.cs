@@ -27,7 +27,7 @@
                 
                 //Check Unique Email
                 var checkEmail = userRepo.GetByFilter(u => u.Email.ToLower() == createUserVM.Email.ToLower());
-                if (!checkEmail.Item1)
+                if (checkEmail.Item1)
                     return (false, "Email already exists");
                 
                 //Add New User
@@ -39,12 +39,12 @@
                     Role = createUserVM.Role
                 };
 
-                userRepo.Create(newUser);
-                return (false, null);
+                var result = userRepo.Create(newUser);
+                return (result);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (false, ex.Message);
             }
         }
 
@@ -111,13 +111,13 @@
                 };
 
                 // Call Repo Edit directly
-                 userRepo.Edit(newUser, oldUser.Item3.ID);
+                 var result =userRepo.Edit(newUser, oldUser.Item3.ID);
 
-                return (false, null, editUserVM);
+                return (true, null, editUserVM);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message,null);
+                return (false, ex.Message,null);
             }
         }
 
@@ -131,7 +131,7 @@
             {
                 var result = userRepo.GetAll(u => true);
 
-                if (result.Item1)
+                if (!result.Item1)
                     return (false, result.Item2 ?? "No users found", new List<GetAllUserVM>());
 
                 var getalluserVm = result.Item3?.Select(u => new GetAllUserVM

@@ -57,7 +57,7 @@
                 oldUser.Role = newuser.Role;
                 oldUser.IsActive = newuser.IsActive;
                 Db.SaveChanges();
-                return (true, null);
+                return (false, null);
             }
             catch (Exception ex)
             {
@@ -100,7 +100,7 @@
             try
             {
                 var user = Db.Users.FirstOrDefault(u => u.ID == UserID);
-                if (user.ID == null)
+                if (user is null)
                     return (true, "User is not Found in DB", null);
 
                 return (false, null, user);

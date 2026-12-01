@@ -14,6 +14,10 @@
                 if (createpatientVM is null)
                     return (false, "Invalid patient data");
 
+                var checkEmail = patientRepo.GetByFilter(u => u.Email.ToLower() == createpatientVM.Email.ToLower());
+                if (checkEmail.Item1)
+                    return (false, "Email already exists");
+
                 if (!Enum.IsDefined(typeof(Gender), createpatientVM.Gender))
                     return (false, "Invalid gender");
 
@@ -29,6 +33,8 @@
                 var newPatient = new Patient
                 {
                     Gender = createpatientVM.Gender,
+                    UserName = createpatientVM.UserName,
+                    Email = createpatientVM.Email,
                     BloodType = createpatientVM.BloodType,
                     BirthDate = createpatientVM.BirthDate,
                     Allergies = createpatientVM.Allergies
@@ -56,6 +62,8 @@
                 var deletedUserVm = new PatientVM
                 {
                     Gender = result.Item3.Gender,
+                    UserName= result.Item3.UserName,
+                    Email = result.Item3.Email,
                     BloodType = result.Item3.BloodType,
                     BirthDate = result.Item3.BirthDate,
                     Allergies = result.Item3.Allergies
@@ -77,6 +85,9 @@
                 if (editpatientVM is null)
                     return (false, "Invalid patient data", null);
 
+                if (string.IsNullOrWhiteSpace(editpatientVM.Email))
+                    return (false, " email is required", null);
+
                 if (string.IsNullOrWhiteSpace(editpatientVM.ID))
                     return (false, "Invalid patient ID", null);
 
@@ -97,17 +108,19 @@
                 var newEditPatient = new Patient
                 {
                     Gender = editpatientVM.Gender,
+                    UserName = editpatientVM.UserName,
+                    Email = editpatientVM.Email,
                     BloodType = editpatientVM.BloodType,
                     BirthDate = editpatientVM.BirthDate,
                     Allergies = editpatientVM.Allergies
                 };
 
                 patientRepo.Edit(newEditPatient, oldPatient.Item3.ID);
-                return (false, null, editpatientVM);
+                return (true, null, editpatientVM);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message, null);
+                return (false, ex.Message, null);
             }
         }
 
@@ -124,9 +137,11 @@
                     .Select(p => new GetAllPatientVM
                     {
                         Id = p.ID,
+                        UserName= p.UserName,
+                        Email = p.Email,
                         Gender = p.Gender,
-                        BloodType = p.BloodType,
                         BirthDate = p.BirthDate,
+                        BloodType = p.BloodType,
                         Allergies = p.Allergies
                     })
                     .ToList() ?? new List<GetAllPatientVM>();
@@ -146,6 +161,9 @@
                 if (patientVM is null)
                     return (false, "Invalid patient data", new PatientVM());
 
+                if ( string.IsNullOrWhiteSpace(patientVM.Email))
+                    return (false, " email is required", new PatientVM());
+
                 if (!Enum.IsDefined(typeof(Gender), patientVM.Gender))
                     return (false, "Invalid gender", new PatientVM());
 
@@ -159,6 +177,8 @@
                     var updatedPatient = new Patient
                     {
                         Gender = patientVM.Gender,
+                        UserName = patientVM.UserName,
+                        Email = patientVM.Email,
                         BloodType = patientVM.BloodType,
                         BirthDate = patientVM.BirthDate,
                         Allergies = patientVM.Allergies
@@ -171,6 +191,8 @@
                     var newPatient = new Patient
                     {
                         Gender = patientVM.Gender,
+                        UserName= patientVM.UserName,
+                        Email= patientVM.Email,
                         BloodType = patientVM.BloodType,
                         BirthDate = patientVM.BirthDate,
                         Allergies = patientVM.Allergies
