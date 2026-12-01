@@ -3,7 +3,11 @@ namespace Hospital.DAL.Repo.Implementation
 {
     internal class AppointmentRepo : IAppointmentRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public AppointmentRepo(HospitalDbContext Db)
+        {
+            this.Db = Db;
+        }
 
         (bool, string?) IAppointmentRepo.Create(Appointment appointment)
         {

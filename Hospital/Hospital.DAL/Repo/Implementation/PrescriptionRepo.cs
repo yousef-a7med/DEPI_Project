@@ -2,7 +2,11 @@
 {
     public class PrescriptionRepo : IPrescriptionRepo
     {
-        private readonly HospitalDbContext Db = new HospitalDbContext();
+        private readonly HospitalDbContext Db;
+        public PrescriptionRepo( HospitalDbContext Db)
+        {
+            this.Db = Db;
+        }
 
         public (bool, string?) Create(Prescription prescription)
         {
