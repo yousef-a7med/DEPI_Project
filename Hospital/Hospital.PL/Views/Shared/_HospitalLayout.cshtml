@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | Hospital</title>
+    <link rel="stylesheet" href="~/css/style.css" />
+    <script src="~/js/main.js" defer></script>
+</head>
+<body data-page="@ViewData["Page"]">
+    <div class="app">
+        <aside class="sidebar">
+            <div class="brand">
+                <span>Hospital</span> <small>HMS</small>
+            </div>
+            <nav>
+                <a href="/Dashboard">Dashboard</a>
+                <a href="/Patient/GetAll">Patients</a>
+                <a href="/Doctors">Doctors</a>
+                <a href="/Nurses">Nurses</a>
+                <a href="/Appointments">Appointments</a>
+                <a href="/MedicalRecords">Medical Records</a>
+                <a href="/Prescriptions">Prescriptions</a>
+                <a href="/Pharmacy">Pharmacy</a>
+            </nav>
+            <a href="/Account/Logout" class="logout">Logout</a>
+        </aside>
+
+        <div class="shell">
+            <header class="topbar">
+                <button type="button" class="menu-btn" aria-label="Menu">☰</button>
+                <div class="search">
+                    <input type="search" placeholder="Search anything..." aria-label="Search anything" />
+                </div>
+                <a href="#" class="bell" aria-label="Notifications">🔔</a>
+                <div class="user">
+                    <span class="avatar">@(ViewData["UserInitials"] ?? "")</span>
+                    <div>
+                        <strong>@(ViewData["UserName"] ?? "")</strong>
+                        <small>@(ViewData["UserRole"] ?? "")</small>
+                    </div>
+                </div>
+            </header>
+
+            <main>
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
