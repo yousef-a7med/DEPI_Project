@@ -2,7 +2,14 @@
 {
     public class DoctorSchedule: AdminConfig
     {
-        public int DoctorScheduleId { get; set; }
+        public DoctorSchedule(DaysOfWeek dayOfWeek, TimeOnly startTime, TimeOnly endTime)
+        {
+            DayOfWeek = dayOfWeek;
+            StartTime = startTime;
+            EndTime = endTime;
+        }
+
+        public string DoctorScheduleId { get; set; }
         public DaysOfWeek DayOfWeek { get; set; }
         public TimeOnly StartTime { get; set; }
         public TimeOnly EndTime { get; set; }
