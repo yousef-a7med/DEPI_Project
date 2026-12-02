@@ -4,7 +4,12 @@ namespace Hospital.DAL.Entities
 {
     public class User :IdentityUser
     {
-        public string ID { get; set;}
+        [NotMapped]
+        public string ID
+        {
+            get => Id;
+            set => Id = value;
+        }
         public  string FullName { get; set; }
         public  string Password { get; set; }
         public Role Role { get; set; }

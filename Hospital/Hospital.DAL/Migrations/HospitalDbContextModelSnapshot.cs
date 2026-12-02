@@ -16,7 +16,7 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127202651_Add_DataBase";
+    public override string LastMigrationId => "20261202162700_Initial_NewDB";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -38,11 +38,32 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("AppointmentDate")
                     .HasColumnType("datetime2");
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("DoctorId")
                     .HasColumnType("nvarchar(450)");
 
                 b.Property<DateTime>("EndTime")
                     .HasColumnType("datetime2");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Notes")
                     .HasColumnType("nvarchar(max)");
@@ -76,16 +97,39 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("DoctorId")
                     .HasColumnType("nvarchar(450)");
 
-                b.Property<decimal>("ConsultationFee")
-                    .HasColumnType("decimal(18,2)");
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
 
                 b.Property<string>("LicenseNumber")
                     .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<decimal>("Price")
+                    .HasColumnType("decimal(18,2)");
 
                 b.Property<string>("Specialization")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("UserID")
                     .HasColumnType("nvarchar(450)");
@@ -105,8 +149,20 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(doctorScheduleId);
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<int>("DayOfWeek")
                     .HasColumnType("int");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("DoctorId")
                     .HasColumnType("nvarchar(450)");
@@ -116,6 +172,15 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("IsAvailable")
                     .HasColumnType("bit");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<TimeOnly>("StartTime")
                     .HasColumnType("time");
@@ -141,11 +206,32 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("Diagnosis")
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("DoctorId")
                     .HasColumnType("nvarchar(450)");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("NurseId")
                     .HasColumnType("nvarchar(450)");
@@ -177,8 +263,29 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(medicationId);
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<DateTime?>("ExpiryDate")
                     .HasColumnType("datetime2");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -200,10 +307,31 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("NurseId")
                     .HasColumnType("nvarchar(450)");
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("Department")
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
                 b.Property<string>("LicenseNumber")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Shift")
@@ -234,11 +362,40 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("BloodType")
                     .HasColumnType("int");
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<int>("Gender")
                     .HasColumnType("int");
 
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("UserID")
                     .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
 
                 b.HasKey("ID");
 
@@ -255,14 +412,35 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(prescriptionId);
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("Instructions")
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
 
                 b.Property<DateTime>("IssuedDate")
                     .HasColumnType("datetime2");
 
                 b.Property<int?>("MedicalRecordId")
                     .HasColumnType("int");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("PatientId")
                     .HasColumnType("nvarchar(450)");
@@ -287,6 +465,18 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(prescriptionItemId);
 
+                b.Property<DateTime>("CreatedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatorUser")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("DeletedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DeleterUser")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("Duration")
                     .HasColumnType("nvarchar(max)");
 
@@ -294,8 +484,17 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
                 b.Property<int?>("MedicationId")
                     .HasColumnType("int");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ModifirrUser")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<int?>("PrescriptionId")
                     .HasColumnType("int");
@@ -312,21 +511,223 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("PrescriptionItems");
             });
 
-        modelBuilder.Entity("Hospital.DAL.Entities.User", b =>
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
             {
-                b.Property<string>("ID")
+                b.Property<string>("Id")
                     .HasColumnType("nvarchar(450)");
 
-                b.Property<string>("Email")
-                    .IsRequired()
+                b.Property<string>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("NormalizedName")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique()
+                    .HasDatabaseName("RoleNameIndex")
+                    .HasFilter("[NormalizedName] IS NOT NULL");
+
+                b.ToTable("AspNetRoles");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("ClaimType")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("ClaimValue")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("RoleId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("AspNetRoleClaims");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUser", b =>
+            {
+                b.Property<string>("Id")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("AccessFailedCount")
+                    .HasColumnType("int");
+
+                b.Property<string>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Discriminator")
+                    .IsRequired()
+                    .HasMaxLength(13)
+                    .HasColumnType("nvarchar(13)");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<bool>("EmailConfirmed")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("LockoutEnabled")
+                    .HasColumnType("bit");
+
+                b.Property<DateTimeOffset?>("LockoutEnd")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("NormalizedEmail")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("NormalizedUserName")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("PasswordHash")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("PhoneNumber")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<bool>("PhoneNumberConfirmed")
+                    .HasColumnType("bit");
+
+                b.Property<string>("SecurityStamp")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<bool>("TwoFactorEnabled")
+                    .HasColumnType("bit");
+
+                b.Property<string>("UserName")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedEmail")
+                    .HasDatabaseName("EmailIndex");
+
+                b.HasIndex("NormalizedUserName")
+                    .IsUnique()
+                    .HasDatabaseName("UserNameIndex")
+                    .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                b.ToTable("AspNetUsers");
+
+                b.HasDiscriminator<string>("Discriminator").HasValue("IdentityUser");
+
+                b.UseTphMappingStrategy();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("ClaimType")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("ClaimValue")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("AspNetUserClaims");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+            {
+                b.Property<string>("LoginProvider")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("ProviderKey")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("ProviderDisplayName")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("LoginProvider", "ProviderKey");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("AspNetUserLogins");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("UserId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("AspNetUserRoles");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("LoginProvider")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Name")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Value")
+                    .HasColumnType("nvarchar(max)");
+
+                b.HasKey("UserId", "LoginProvider", "Name");
+
+                b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("Hospital.DAL.Entities.User", b =>
+            {
+                b.HasBaseType("Microsoft.AspNetCore.Identity.IdentityUser");
 
                 b.Property<string>("FullName")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<bool>("IsActive")
-                    .HasColumnType("bit");
+                b.Property<int>("IsActive")
+                    .HasColumnType("int");
 
                 b.Property<string>("Password")
                     .IsRequired()
@@ -335,9 +736,7 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Role")
                     .HasColumnType("int");
 
-                b.HasKey("ID");
-
-                b.ToTable("Users");
+                b.HasDiscriminator().HasValue("User");
             });
 
         modelBuilder.Entity("Hospital.DAL.Entities.Appointment", b =>
@@ -446,6 +845,57 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Medication");
 
                 b.Navigation("Prescription");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Hospital.DAL.Entities.Appointment", b =>

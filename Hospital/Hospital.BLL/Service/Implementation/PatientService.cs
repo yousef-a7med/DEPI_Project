@@ -1,21 +1,35 @@
-﻿namespace Hospital.BLL.Service.Implementation
+﻿using Hospital.BLL.ModelVM.Patients;
+using Hospital.BLL.Service.Abstraction;
+using Hospital.DAL.Entities;
+using Hospital.DAL.Enum;
+using Hospital.DAL.Repo.Abstraction;
+
+namespace Hospital.BLL.Service.Implementation
 {
     public class PatientService : IPatientService
     {
-        private IPatientRepo patientRepo;
+        private readonly IPatientRepo patientRepo;
+
         public PatientService(IPatientRepo patientRepo)
         {
-                this.patientRepo=patientRepo;
+            this.patientRepo = patientRepo;
         }
-        (bool, string? ) IPatientService.Create(CreatePatientVM createpatientVM)
+
+        public (bool, string?) Create(CreatePatientVM createpatientVM)
         {
             try
             {
                 if (createpatientVM is null)
                     return (false, "Invalid patient data");
 
+                if (string.IsNullOrWhiteSpace(createpatientVM.UserName))
+                    return (false, "Username is required");
+
+                if (string.IsNullOrWhiteSpace(createpatientVM.Email))
+                    return (false, "Email is required");
+
                 var checkEmail = patientRepo.GetByFilter(u => u.Email.ToLower() == createpatientVM.Email.ToLower());
-                if (checkEmail.Item1)
+                if (checkEmail.Item1 && checkEmail.Item3 is not null)
                     return (false, "Email already exists");
 
                 if (!Enum.IsDefined(typeof(Gender), createpatientVM.Gender))
@@ -32,6 +46,7 @@
 
                 var newPatient = new Patient
                 {
+                    ID = Guid.NewGuid().ToString(),
                     Gender = createpatientVM.Gender,
                     UserName = createpatientVM.UserName,
                     Email = createpatientVM.Email,
@@ -40,56 +55,57 @@
                     Allergies = createpatientVM.Allergies
                 };
 
-                patientRepo.Create(newPatient);
-                return (false, null);
+                return patientRepo.Create(newPatient);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (false, ex.Message);
             }
         }
-        
 
-        (bool, string?, PatientVM? ) IPatientService.Delete(string PatientID)
+        public (bool, string?, List<GetAllPatientVM>?) GetAll()
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(PatientID))
-                    return (false, "Invalid patient ID", null);
+                var result = patientRepo.GetAll(p => true);
+                if (!result.Item1)
+                    return (false, result.Item2 ?? "Error loading patients", new List<GetAllPatientVM>());
 
-                var result = patientRepo.GetByFilter(p => p.ID == PatientID);
+                var list = result.Item3?
+                    .Select(p => new GetAllPatientVM
+                    {
+                        Id = p.ID,
+                        UserName = p.UserName,
+                        Email = p.Email,
+                        Gender = p.Gender,
+                        BirthDate = p.BirthDate,
+                        BloodType = p.BloodType,
+                        Allergies = p.Allergies
+                    }).ToList() ?? new List<GetAllPatientVM>();
 
-                var deletedUserVm = new PatientVM
-                {
-                    Gender = result.Item3.Gender,
-                    UserName= result.Item3.UserName,
-                    Email = result.Item3.Email,
-                    BloodType = result.Item3.BloodType,
-                    BirthDate = result.Item3.BirthDate,
-                    Allergies = result.Item3.Allergies
-                };
-
-                patientRepo.Delete(PatientID);
-                return (true, null, deletedUserVm);
+                return (true, null, list);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, null);
+                return (false, ex.Message, new List<GetAllPatientVM>());
             }
         }
 
-        (bool, string?, EditPatientVM) IPatientService.Edit(EditPatientVM editpatientVM)
+        public (bool, string?, EditPatientVM?) Edit(EditPatientVM editpatientVM)
         {
             try
             {
                 if (editpatientVM is null)
                     return (false, "Invalid patient data", null);
 
-                if (string.IsNullOrWhiteSpace(editpatientVM.Email))
-                    return (false, " email is required", null);
-
                 if (string.IsNullOrWhiteSpace(editpatientVM.ID))
                     return (false, "Invalid patient ID", null);
+
+                if (string.IsNullOrWhiteSpace(editpatientVM.UserName))
+                    return (false, "Username is required", null);
+
+                if (string.IsNullOrWhiteSpace(editpatientVM.Email))
+                    return (false, "Email is required", null);
 
                 if (!Enum.IsDefined(typeof(Gender), editpatientVM.Gender))
                     return (false, "Invalid gender", null);
@@ -103,10 +119,13 @@
                 if (string.IsNullOrWhiteSpace(editpatientVM.Allergies))
                     return (false, "Allergies are required", null);
 
-                var oldPatient = patientRepo.GetByFilter(p => p.ID == editpatientVM.ID);
+                var oldPatient = patientRepo.GetByID(editpatientVM.ID);
+                if (!oldPatient.Item1 || oldPatient.Item3 is null)
+                    return (false, oldPatient.Item2 ?? "Patient not found", null);
 
-                var newEditPatient = new Patient
+                var updatedEntity = new Patient
                 {
+                    ID = oldPatient.Item3.ID,
                     Gender = editpatientVM.Gender,
                     UserName = editpatientVM.UserName,
                     Email = editpatientVM.Email,
@@ -115,7 +134,10 @@
                     Allergies = editpatientVM.Allergies
                 };
 
-                patientRepo.Edit(newEditPatient, oldPatient.Item3.ID);
+                var editResult = patientRepo.Edit(updatedEntity, oldPatient.Item3.ID);
+                if (!editResult.Item1)
+                    return (false, editResult.Item2, null);
+
                 return (true, null, editpatientVM);
             }
             catch (Exception ex)
@@ -124,89 +146,42 @@
             }
         }
 
-        (bool, string?, List<GetAllPatientVM>) IPatientService.GetAll()
+        public (bool, string?, PatientVM?) Delete(string PatientID)
         {
             try
             {
-                var result = patientRepo.GetAll(p => true);
+                if (string.IsNullOrWhiteSpace(PatientID))
+                    return (false, "Invalid patient ID", null);
 
-                if (result.Item1)
-                    return (false, result.Item2 ?? "No patients found", new List<GetAllPatientVM>());
+                var existing = patientRepo.GetByID(PatientID);
+                if (!existing.Item1 || existing.Item3 is null)
+                    return (false, existing.Item2 ?? "Patient not found", null);
 
-                var getAllPatientVm = result.Item3?
-                    .Select(p => new GetAllPatientVM
-                    {
-                        Id = p.ID,
-                        UserName= p.UserName,
-                        Email = p.Email,
-                        Gender = p.Gender,
-                        BirthDate = p.BirthDate,
-                        BloodType = p.BloodType,
-                        Allergies = p.Allergies
-                    })
-                    .ToList() ?? new List<GetAllPatientVM>();
+                var deletedVm = new PatientVM
+                {
+                    Gender = existing.Item3.Gender,
+                    UserName = existing.Item3.UserName,
+                    Email = existing.Item3.Email,
+                    BloodType = existing.Item3.BloodType,
+                    BirthDate = existing.Item3.BirthDate,
+                    Allergies = existing.Item3.Allergies
+                };
 
-                return (true, null, getAllPatientVm);
+                var delResult = patientRepo.Delete(PatientID);
+                if (!delResult.Item1)
+                    return (false, delResult.Item2, null);
+
+                return (true, null, deletedVm);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, new List<GetAllPatientVM>());
+                return (false, ex.Message, null);
             }
         }
 
-        (bool, string?, PatientVM) IPatientService.Save(PatientVM patientVM)
+        public (bool, string?, PatientVM?) Save(PatientVM patientVM)
         {
-            try
-            {
-                if (patientVM is null)
-                    return (false, "Invalid patient data", new PatientVM());
-
-                if ( string.IsNullOrWhiteSpace(patientVM.Email))
-                    return (false, " email is required", new PatientVM());
-
-                if (!Enum.IsDefined(typeof(Gender), patientVM.Gender))
-                    return (false, "Invalid gender", new PatientVM());
-
-                if (!Enum.IsDefined(typeof(BloodType), patientVM.BloodType))
-                    return (false, "Invalid blood type", new PatientVM());
-
-                var existingPatient = patientRepo.GetByFilter(p => p.ID == patientVM.ID);
-
-                if (existingPatient.Item3 is not null)
-                {
-                    var updatedPatient = new Patient
-                    {
-                        Gender = patientVM.Gender,
-                        UserName = patientVM.UserName,
-                        Email = patientVM.Email,
-                        BloodType = patientVM.BloodType,
-                        BirthDate = patientVM.BirthDate,
-                        Allergies = patientVM.Allergies
-                    };
-
-                    patientRepo.Edit(updatedPatient, existingPatient.Item3.ID);
-                }
-                else
-                {
-                    var newPatient = new Patient
-                    {
-                        Gender = patientVM.Gender,
-                        UserName= patientVM.UserName,
-                        Email= patientVM.Email,
-                        BloodType = patientVM.BloodType,
-                        BirthDate = patientVM.BirthDate,
-                        Allergies = patientVM.Allergies
-                    };
-
-                    patientRepo.Create(newPatient);
-                }
-
-                return (true, null, patientVM);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message, new PatientVM());
-            }
+            return (false, "Not implemented", null);
         }
     }
 }
