@@ -1,10 +1,13 @@
 ﻿using Hospital.BLL.ModelVM.Users;
-
 namespace Hospital.PL.Controllers
 {
     public class UserController : Controller
     {
-        private readonly IUserService userService = new UserService();
+        private readonly IUserService userService  ;
+        public UserController(IUserService userService)
+        {
+            this.userService = userService;
+        }
         public IActionResult Create()
         {
             return View(new CreateUserVM());
