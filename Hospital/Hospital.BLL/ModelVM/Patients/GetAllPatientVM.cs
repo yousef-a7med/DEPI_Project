@@ -9,5 +9,6 @@
         public BloodType BloodType { get; set; }
         public DateTime BirthDate { get; set; }
         public string Allergies { get; set; }
+        public DateTime CreatedOn { get; set; }
     }
 }

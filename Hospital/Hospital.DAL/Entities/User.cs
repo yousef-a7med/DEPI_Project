@@ -11,10 +11,11 @@ namespace Hospital.DAL.Entities
             set => Id = value;
         }
         public  string FullName { get; set; }
+        [NotMapped]
         public  string Password { get; set; }
         public Role Role { get; set; }
         public IsActive IsActive { get; set; }
-        public  string Email { get; set; }
+        
 
 
         //Navigation Property
