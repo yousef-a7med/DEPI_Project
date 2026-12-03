@@ -75,6 +75,7 @@ namespace Hospital.BLL.Service.Implementation
                     .Select(p => new GetAllPatientVM
                     {
                         Id = p.ID,
+                        CreatedOn = p.CreatedOn,
                         UserName = p.UserName,
                         Email = p.Email,
                         Gender = p.Gender,
