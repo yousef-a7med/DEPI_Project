@@ -1,5 +1,6 @@
 ﻿using Hospital.BLL.ModelVM.AcountVM;
 using Hospital.BLL.ModelVM.LoginVM;
+using Hospital.DAL.DataBase;
 using Hospital.DAL.Entities;
 using Hospital.DAL.Enum;
 using Microsoft.AspNetCore.Identity;
@@ -9,18 +10,22 @@ namespace Hospital.PL.Controllers
 {
     public class AccountController : Controller
     {
+
         private readonly UserManager<User> userManger;
         private readonly SignInManager<User> signInManager;
         private readonly RoleManager<IdentityRole> roleManager;
+        private readonly HospitalDbContext _context;
 
         public AccountController(
             UserManager<User> userManger,
             SignInManager<User> signInManager,
-            RoleManager<IdentityRole> roleManager)
+            RoleManager<IdentityRole> roleManager,
+            HospitalDbContext context)
         {
             this.userManger = userManger;
             this.signInManager = signInManager;
             this.roleManager = roleManager;
+            _context = context;
         }
 
         [HttpGet]
@@ -70,6 +75,24 @@ namespace Hospital.PL.Controllers
                 if (!isHaveRole)
                 {
                     await userManger.AddToRoleAsync(user, selectedRole);
+                }
+
+                if (model.Role == Role.Patient)
+                {
+                    var patient = new Patient
+                    {
+                        ID = Guid.NewGuid().ToString(),
+                        UserID = user.Id,
+                        Email = email,
+                        UserName = userName,
+                        Allergies = "None",
+                        BirthDate = new DateTime(2000, 1, 1),
+                        Gender = default,
+                        BloodType = default
+                    };
+
+                    _context.Patients.Add(patient);
+                    await _context.SaveChangesAsync();
                 }
 
                 return RedirectToAction("Login");
