@@ -1,11 +1,12 @@
 ﻿@{
     ViewData["Title"] = "Dashboard";
     ViewData["Page"] = "dashboard";
+    var adminName = ViewData["FullName"]?.ToString() ?? User.Identity?.Name ?? "Admin";
 }
 
-<div class="page-head" data-detail="user">
+<div class="page-head">
     <div>
-        <h1>Welcome , <span data-bind="fullName"></span></h1>
+        <h1>Welcome , <span data-bind="fullName">@adminName</span></h1>
     </div>
 </div>
 

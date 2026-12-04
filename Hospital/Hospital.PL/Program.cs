@@ -1,5 +1,6 @@
 using Hospital.DAL.DataBase;
 using Hospital.DAL.Entities;
+using Hospital.DAL.Enum;
 using Hospital.DAL.Repo.Abstraction;
 using Hospital.DAL.Repo.Implementation;
 using Microsoft.AspNetCore.Identity;
@@ -39,6 +40,59 @@ builder.Services.AddScoped<IPatientRepo, PatientRepo>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 
 var app = builder.Build();
+
+// Seed default Admin account
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var userManager = services.GetRequiredService<UserManager<User>>();
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+
+    const string adminRole = "Admin";
+    const string adminEmail = "yousef@gmail.com";
+    const string adminUserName = "Yousef_Ahmed";
+    const string adminPassword = "Yousef12_4ahmed";
+
+    if (!await roleManager.RoleExistsAsync(adminRole))
+    {
+        var roleResult = await roleManager.CreateAsync(new IdentityRole(adminRole));
+        if (!roleResult.Succeeded)
+        {
+            throw new Exception("Role creation failed: " + string.Join(" | ", roleResult.Errors.Select(e => e.Description)));
+        }
+    }
+
+    var adminUser = await userManager.FindByEmailAsync(adminEmail)
+                    ?? await userManager.FindByNameAsync(adminUserName);
+
+    if (adminUser == null)
+    {
+        adminUser = new User
+        {
+            UserName = adminUserName,
+            Email = adminEmail,
+            EmailConfirmed = true,
+            FullName = "Yousef_Ahmed",
+            Role = Role.Admin,
+            IsActive = IsActive.Active
+        };
+
+        var created = await userManager.CreateAsync(adminUser, adminPassword);
+        if (!created.Succeeded)
+        {
+            throw new Exception("User creation failed: " + string.Join(" | ", created.Errors.Select(e => e.Description)));
+        }
+    }
+
+    if (!await userManager.IsInRoleAsync(adminUser, adminRole))
+    {
+        var roleAssign = await userManager.AddToRoleAsync(adminUser, adminRole);
+        if (!roleAssign.Succeeded)
+        {
+            throw new Exception("AddToRole failed: " + string.Join(" | ", roleAssign.Errors.Select(e => e.Description)));
+        }
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
