@@ -10,7 +10,6 @@ namespace Hospital.PL.Controllers
 {
     public class AccountController : Controller
     {
-
         private readonly UserManager<User> userManger;
         private readonly SignInManager<User> signInManager;
         private readonly RoleManager<IdentityRole> roleManager;
@@ -52,47 +51,52 @@ namespace Hospital.PL.Controllers
                 return View(model);
             }
 
+            var roleToAssign = model.Role == default ? Role.Patient : model.Role;
+
             var user = new User
             {
                 UserName = userName,
                 Email = email,
                 FullName = fullName,
-                Role = model.Role
+                Role = roleToAssign
             };
 
             var result = await userManger.CreateAsync(user, model.Password);
 
             if (result.Succeeded)
             {
-                var selectedRole = model.Role.ToString();
+                var selectedRole = roleToAssign.ToString();
 
                 if (!await roleManager.RoleExistsAsync(selectedRole))
                 {
                     await roleManager.CreateAsync(new IdentityRole(selectedRole));
                 }
 
-                var isHaveRole = await userManger.IsInRoleAsync(user, selectedRole);
-                if (!isHaveRole)
+                if (!await userManger.IsInRoleAsync(user, selectedRole))
                 {
                     await userManger.AddToRoleAsync(user, selectedRole);
                 }
 
-                if (model.Role == Role.Patient)
+                if (roleToAssign == Role.Patient)
                 {
-                    var patient = new Patient
+                    var existingPatient = _context.Patients.FirstOrDefault(p => p.UserID == user.Id || p.Email == email);
+                    if (existingPatient == null)
                     {
-                        ID = Guid.NewGuid().ToString(),
-                        UserID = user.Id,
-                        Email = email,
-                        UserName = userName,
-                        Allergies = "None",
-                        BirthDate = new DateTime(2000, 1, 1),
-                        Gender = default,
-                        BloodType = default
-                    };
+                        var patient = new Patient
+                        {
+                            ID = Guid.NewGuid().ToString(),
+                            UserID = user.Id,
+                            Email = email,
+                            UserName = userName,
+                            Allergies = "None",
+                            BirthDate = new DateTime(2000, 1, 1),
+                            Gender = default,
+                            BloodType = default
+                        };
 
-                    _context.Patients.Add(patient);
-                    await _context.SaveChangesAsync();
+                        _context.Patients.Add(patient);
+                        await _context.SaveChangesAsync();
+                    }
                 }
 
                 return RedirectToAction("Login");
@@ -130,16 +134,31 @@ namespace Hospital.PL.Controllers
 
                 if (user != null && !string.IsNullOrWhiteSpace(user.UserName))
                 {
-                    var result = await signInManager.PasswordSignInAsync(user.UserName, model.Password, true, false);
-
-                    if (result.Succeeded)
+                    if (await userManger.CheckPasswordAsync(user, model.Password))
                     {
-                        if (await userManger.IsInRoleAsync(user, "Admin"))
+                        var isPersistent = Request.Form["remember"].Count > 0;
+
+                        var roles = await userManger.GetRolesAsync(user);
+                        bool isAdmin = roles.Contains("Admin") || user.Role == Role.Admin;
+
+                        if (!isAdmin && !roles.Contains("Patient"))
                         {
-                            return RedirectToAction("Index", "DashBoard");
+                            if (!await roleManager.RoleExistsAsync("Patient"))
+                            {
+                                await roleManager.CreateAsync(new IdentityRole("Patient"));
+                            }
+
+                            await userManger.AddToRoleAsync(user, "Patient");
                         }
 
-                        return RedirectToAction("Index", "Home");
+                        await signInManager.SignInAsync(user, isPersistent);
+
+                        if (isAdmin)
+                        {
+                            return Redirect("/DashBoard/Index");
+                        }
+
+                        return Redirect("/PatientPortal/Index");
                     }
                 }
             }
