@@ -1,10 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
+using Hospital.BLL.ModelVM.Doctor;
 
 namespace Hospital.BLL.Service.Abstraction
 {
-    internal interface IDoctorService
+    public interface IDoctorService
     {
+        public (bool, string) Creat(CreatDoctorVM creatDoctorVM);
+        public (bool, string?, EditDoctorVM?) Edit(EditDoctorVM editDoctor);
+        public (bool, string?, DoctorVM?) Delete(string DoctorId);
+        public (bool, string?, List<GetAllVM>?) GetAll();
+
     }
 }

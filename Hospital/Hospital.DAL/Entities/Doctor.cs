@@ -1,15 +1,19 @@
-﻿using System.ComponentModel.DataAnnotations;
-
+﻿
 namespace Hospital.DAL.Entities
 
 
 {
     public class Doctor : AdminConfig
     {
+        public Doctor(string licenseNumber, string specialization, decimal price)
+        {
+            LicenseNumber = licenseNumber;
+            Specialization = specialization;
+            Price = price;
+        }
+
         public string DoctorId { get; set; }
-        [Required, MaxLength(100)]
         public string Specialization { get; set; }
-        [Required, MaxLength(50)]
         public string LicenseNumber { get; set; }
         public decimal Price { get; set; }
 
