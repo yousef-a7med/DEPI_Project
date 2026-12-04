@@ -136,7 +136,7 @@ namespace Hospital.PL.Controllers
                     {
                         if (await userManger.IsInRoleAsync(user, "Admin"))
                         {
-                            return RedirectToAction("DashBoard", "DashBoard");
+                            return RedirectToAction("Index", "DashBoard");
                         }
 
                         return RedirectToAction("Index", "Home");

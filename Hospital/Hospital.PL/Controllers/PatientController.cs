@@ -1,9 +1,11 @@
 ﻿using Hospital.BLL.ModelVM.Patients;
 using Hospital.BLL.Service.Abstraction;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hospital.PL.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class PatientController : Controller
     {
         private readonly IPatientService ptientService;

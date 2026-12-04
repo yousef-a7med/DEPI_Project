@@ -1,20 +1,50 @@
 ﻿using System.Globalization;
+using Hospital.DAL.Entities;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Hospital.PL.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class DashBoardController : Controller
     {
         private readonly IPatientService _patientService;
+        private readonly UserManager<User> _userManager;
 
-        public DashBoardController(IPatientService patientService)
+        public DashBoardController(IPatientService patientService, UserManager<User> userManager)
         {
             _patientService = patientService;
+            _userManager = userManager;
         }
 
-        public IActionResult Index()
+        private async Task SetUserViewData()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var fullName = !string.IsNullOrWhiteSpace(user?.FullName)
+                ? user.FullName
+                : (user?.UserName ?? User.Identity?.Name ?? "Admin");
+
+            var roles = user != null ? await _userManager.GetRolesAsync(user) : Array.Empty<string>();
+            var role = roles.FirstOrDefault() ?? user?.Role.ToString() ?? "Admin";
+
+            var initials = string.Concat(
+                fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .Take(2)
+                        .Select(s => char.ToUpperInvariant(s[0]))
+            );
+
+            ViewData["FullName"] = fullName;
+            ViewData["UserName"] = fullName;
+            ViewData["UserRole"] = role;
+            ViewData["UserInitials"] = string.IsNullOrEmpty(initials) ? "A" : initials;
+        }
+
+        public async Task<IActionResult> Index()
         {
             ViewData["Title"] = "Dashboard";
             ViewData["Page"] = "dashboard";
+            await SetUserViewData();
             return View("DashBoard");
         }
 
@@ -60,12 +90,19 @@ namespace Hospital.PL.Controllers
             var patients = _patientService.GetAll().Item3 ?? new();
 
             var activities = patients
-                .TakeLast(5)
-                .Reverse()
-                .Select(p => new
+                .OrderByDescending(p => p.CreatedOn)
+                .Take(5)
+                .Select(p =>
                 {
-                    message = $"Patient {p.UserName} registered",
-                    time = DateTime.Now
+                    var displayName = !string.IsNullOrWhiteSpace(p.UserName)
+                        ? p.UserName
+                        : p.UserName;
+
+                    return new
+                    {
+                        message = $"Patient {displayName} registered",
+                        time = p.CreatedOn
+                    };
                 })
                 .ToList();
 
