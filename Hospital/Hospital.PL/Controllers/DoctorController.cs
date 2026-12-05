@@ -7,6 +7,7 @@ namespace Hospital.PL.Controllers
 
     public class DoctorController : Controller
     {
+
         private IDoctorService doctorService;
         public DoctorController(IDoctorService doctorService)
         {
