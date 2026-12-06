@@ -38,11 +38,11 @@ namespace Hospital.BLL.Service.Implementation
                 };
 
                 prescriptionRepo.Create(newPrescription);
-                return (false, null);
+                return (true, null);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (false, ex.Message);
             }
         }
 

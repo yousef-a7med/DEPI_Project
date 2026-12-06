@@ -35,11 +35,11 @@ namespace Hospital.BLL.Service.Implementation
                 };
 
                 nurseRepo.Create(newNurse);
-                return (false, null);
+                return (true, null);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (false, ex.Message);
             }
         }
 

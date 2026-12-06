@@ -5,6 +5,8 @@ using Hospital.DAL.Repo.Abstraction;
 using Hospital.DAL.Repo.Implementation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Hospital.BLL.Service.Abstraction;
+using Hospital.BLL.Service.Implementation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +40,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddScoped<IPatientRepo, PatientRepo>();
 builder.Services.AddScoped<IPatientService, PatientService>();
+builder.Services.AddScoped<INurseRepo, NurseRepo>();
+builder.Services.AddScoped<INurseService, NurseService>();
+builder.Services.AddScoped<IPrescriptionRepo, PrescriptionRepo>();
+builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
 
 var app = builder.Build();
 
