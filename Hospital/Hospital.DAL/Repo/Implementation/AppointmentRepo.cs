@@ -1,7 +1,7 @@
 ﻿
 namespace Hospital.DAL.Repo.Implementation
 {
-    internal class AppointmentRepo : IAppointmentRepo
+    public class AppointmentRepo : IAppointmentRepo
     {
         private readonly HospitalDbContext Db;
         public AppointmentRepo(HospitalDbContext Db)
