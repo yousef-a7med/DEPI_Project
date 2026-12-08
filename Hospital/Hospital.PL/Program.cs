@@ -39,6 +39,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddScoped<IDoctorRepo,DoctorRepo>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
+builder.Services.AddScoped<IDoctorScheduleRepo, DoctorscheduleRepo>();
+builder.Services.AddScoped<IDoctorScheduleService,DoctorScheduleService>();
 builder.Services.AddScoped<IPatientRepo, PatientRepo>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<INurseRepo, NurseRepo>();
