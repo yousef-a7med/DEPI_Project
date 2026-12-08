@@ -37,7 +37,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/Login";
 });
-
+builder.Services.AddScoped<IDoctorRepo,DoctorRepo>();
+builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IPatientRepo, PatientRepo>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<INurseRepo, NurseRepo>();
