@@ -16,7 +16,7 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203124646_Update_UserTable";
+    public override string LastMigrationId => "20261210174145_InitSharedDb";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -114,8 +114,7 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("LicenseNumber")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<DateTime?>("ModifiedOn")
                     .HasColumnType("datetime2");
@@ -128,8 +127,7 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Specialization")
                     .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("UserID")
                     .HasColumnType("nvarchar(450)");
@@ -143,11 +141,8 @@ partial class HospitalDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Hospital.DAL.Entities.DoctorSchedule", b =>
             {
-                var doctorScheduleId = b.Property<int>("DoctorScheduleId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(doctorScheduleId);
+                b.Property<string>("DoctorScheduleId")
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<DateTime>("CreatedOn")
                     .HasColumnType("datetime2");
