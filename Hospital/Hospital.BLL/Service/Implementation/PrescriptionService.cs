@@ -50,15 +50,15 @@ namespace Hospital.BLL.Service.Implementation
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(prescriptionId))
+                if (string.IsNullOrWhiteSpace(prescriptionId) || !int.TryParse(prescriptionId, out int id))
                     return (false, "Invalid prescription ID", null);
 
-                var result = prescriptionRepo.GetAll(p => p.PrescriptionId == prescriptionId);
+                var result = prescriptionRepo.GetAll(p => p.PrescriptionId == id);
                 var prescriptionEntity = result.Item3?.FirstOrDefault();
 
                 var deletedPrescriptionVM = new PrescriptionVM
                 {
-                    PrescriptionId = prescriptionEntity?.PrescriptionId ?? string.Empty,
+                    PrescriptionId = prescriptionEntity?.PrescriptionId ?? 0,
                     IssuedDate = prescriptionEntity?.IssuedDate ?? default,
                     Status = prescriptionEntity?.Status,
                     Instructions = prescriptionEntity?.Instructions,
@@ -66,7 +66,7 @@ namespace Hospital.BLL.Service.Implementation
                     PatientId = prescriptionEntity?.PatientId
                 };
 
-                prescriptionRepo.Delete(prescriptionId);
+                prescriptionRepo.Delete(id);
                 return (true, null, deletedPrescriptionVM);
             }
             catch (Exception ex)
@@ -82,7 +82,7 @@ namespace Hospital.BLL.Service.Implementation
                 if (editPrescriptionVM is null)
                     return (false, "Invalid prescription data", null);
 
-                if (string.IsNullOrWhiteSpace(editPrescriptionVM.PrescriptionId))
+                if (editPrescriptionVM.PrescriptionId <= 0)
                     return (false, "Invalid prescription ID", null);
 
                 if (string.IsNullOrWhiteSpace(editPrescriptionVM.Status))
@@ -104,7 +104,7 @@ namespace Hospital.BLL.Service.Implementation
                     PatientId = editPrescriptionVM.PatientId
                 };
 
-                prescriptionRepo.Edit(newEditPrescription, oldPrescription?.PrescriptionId ?? editPrescriptionVM.PrescriptionId);
+                prescriptionRepo.Edit(newEditPrescription, oldPrescription?.PrescriptionId ??  editPrescriptionVM.PrescriptionId);
                 return (true, null, editPrescriptionVM);
             }
             catch (Exception ex)
@@ -128,7 +128,6 @@ namespace Hospital.BLL.Service.Implementation
                         IssuedDate = p.IssuedDate,
                         Status = p.Status,
                         Instructions = p.Instructions,
-                        MedicalRecordId = p.MedicalRecordId,
                         PatientId = p.PatientId
                     })
                     .ToList();

@@ -6,3 +6,7 @@ global using Hospital.BLL.ModelVM.Patients;
 global using Hospital.DAL.Entities;
 global using Hospital.DAL.Enum;
 global using System.ComponentModel.DataAnnotations;
+global using Hospital.BLL.ModelVM.Doctor;
+global using Hospital.BLL.ModelVM.Doctorschedule;
+global using Hospital.BLL.ModelVM.Nurse;
+global using Hospital.BLL.ModelVM.Prescription;
