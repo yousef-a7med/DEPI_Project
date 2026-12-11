@@ -1,3 +1,5 @@
+using Hospital.BLL.ModelVM.PrescriptionItem;
+
 namespace Hospital.BLL.Service.Implementation
 {
     public class PrescriptionItemService : IPrescriptionItemService
@@ -81,11 +83,11 @@ namespace Hospital.BLL.Service.Implementation
                 if (existing.Item1 || existing.Item3 is null)
                     return (false, existing.Item2 ?? "Prescription item not found", null);
 
-                var deletedItemVM = new PrescriptionItemVM()
+                var deletedItemVM = new PrescriptionItemVM
                 {
                     PrescriptionItemId = existing.Item3.PrescriptionItemId,
-                    PrescriptionId = existing.Item3.PrescriptionId.GetValueOrDefault(),
-                    MedicationId = existing.Item3.MedicationId.GetValueOrDefault(),
+                    PrescriptionId = existing.Item3.PrescriptionId ?? 0,
+                    MedicationId = existing.Item3.MedicationId ?? 0,
                     Frequency = existing.Item3.Frequency,
                     Quantity = existing.Item3.Quantity,
                     Duration = existing.Item3.Duration
@@ -110,7 +112,7 @@ namespace Hospital.BLL.Service.Implementation
                 if (editPrescriptionItemVM is null)
                     return (false, "Invalid prescription item data", null);
 
-                if (editPrescriptionItemVM.PrescriptionId <= 0)
+                if (editPrescriptionItemVM.PrescriptionItemId <= 0)
                     return (false, "Invalid prescription item ID", null);
 
                 if (string.IsNullOrWhiteSpace(editPrescriptionItemVM.Frequency))
@@ -119,7 +121,7 @@ namespace Hospital.BLL.Service.Implementation
                 if (editPrescriptionItemVM.Quantity <= 0)
                     return (false, "Quantity must be greater than zero", null);
 
-                var oldItem = prescriptionItemRepo.GetById(editPrescriptionItemVM.PrescriptionId);
+                var oldItem = prescriptionItemRepo.GetById(editPrescriptionItemVM.PrescriptionItemId);
                 if (oldItem.Item1 || oldItem.Item3 is null)
                     return (false, oldItem.Item2 ?? "Prescription item not found", null);
 
@@ -157,12 +159,14 @@ namespace Hospital.BLL.Service.Implementation
                     medicationNames = medications.Item3.ToDictionary(m => m.MedicationId, m => m.Name);
 
                 var getAllItemsVM = result.Item3?
-                    .Select(i => new GetAllPrescriptionItemVM()
+                    .Select(i => new GetAllPrescriptionItemVM
                     {
                         PrescriptionItemId = i.PrescriptionItemId,
-                        PrescriptionId = i.PrescriptionId.GetValueOrDefault(),
-                        MedicationId = i.MedicationId.GetValueOrDefault(),
-                        MedicationName = medicationNames.GetValueOrDefault(i.MedicationId ?? 0 ,string.Empty),
+                        PrescriptionId = i.PrescriptionId ?? 0,
+                        MedicationId = i.MedicationId ?? 0,
+                        MedicationName = i.MedicationId.HasValue
+                            ? medicationNames.GetValueOrDefault(i.MedicationId.Value)
+                            : null,
                         Frequency = i.Frequency,
                         Quantity = i.Quantity,
                         Duration = i.Duration
@@ -189,8 +193,8 @@ namespace Hospital.BLL.Service.Implementation
                 if (prescriptionItemVM.Quantity <= 0)
                     return (false, "Quantity must be greater than zero", null);
 
-                var existing = prescriptionItemVM.PrescriptionId > 0
-                    ? prescriptionItemRepo.GetById(prescriptionItemVM.PrescriptionId)
+                var existing = prescriptionItemVM.PrescriptionItemId > 0
+                    ? prescriptionItemRepo.GetById(prescriptionItemVM.PrescriptionItemId)
                     : (true, (string?)null, (PrescriptionItem?)null);
 
                 if (!existing.Item1 && existing.Item3 is not null)
