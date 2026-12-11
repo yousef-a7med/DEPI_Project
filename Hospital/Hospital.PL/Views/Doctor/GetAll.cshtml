@@ -1,0 +1,200 @@
+﻿@model IEnumerable<Hospital.BLL.ModelVM.Doctor.GetAllVM>
+
+@{
+    ViewData["Title"] = "Doctors";
+    ViewData["Page"] = "doctors";
+}
+
+<main data-page="doctors"
+      data-role="@(User.IsInRole("Patient") ? "Patient" : "Admin")">
+
+    <div class="page-head">
+        <div>
+            <h1>Doctors</h1>
+
+            @if (User.IsInRole("Patient"))
+            {
+                <p class="muted">
+                    View doctor specializations, availability and working hours.
+                    This information is read-only.
+                </p>
+            }
+            else
+            {
+                <p class="muted">
+                    Manage doctors, specializations, fees and weekly schedules.
+                </p>
+            }
+        </div>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Doctor"
+               asp-action="Create"
+               class="btn btn-primary">
+                Add Doctor
+            </a>
+        }
+    </div>
+
+    <section class="card">
+
+        @if (ViewBag.MessageError != null)
+        {
+            <p class="text-danger">@ViewBag.MessageError</p>
+        }
+
+        @if (TempData["MessageError"] != null)
+        {
+            <p class="text-danger">@TempData["MessageError"]</p>
+        }
+
+        <div class="toolbar">
+            <input type="search"
+                   id="searchDoctor"
+                   placeholder="Search by doctor name"
+                   aria-label="Search doctors">
+
+            <input type="search"
+                   id="searchSpecialization"
+                   placeholder="Filter by specialization"
+                   aria-label="Specialization">
+        </div>
+
+        <div class="table-wrap">
+            <table id="doctorsTable">
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Doctor ID</th>
+                        <th>Doctor Name</th>
+                        <th>Specialization</th>
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <th>License Number</th>
+                            <th>Consultation Fee</th>
+                            <th>Actions</th>
+                        }
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (Model != null && Model.Any())
+                    {
+                        var index = 1;
+
+                        foreach (var doctor in Model)
+                        {
+                            <tr>
+                                <td>@index</td>
+                                <td>@doctor.DoctorId</td>
+                                <td class="doctor-name">@doctor.FullName</td>
+                                <td class="doctor-specialization">@doctor.Specialization</td>
+
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <td>@doctor.LicenseNumber</td>
+                                    <td>@doctor.Price</td>
+
+                                    <td>
+                                        <div class="dialog-actions">
+
+                                            <a asp-controller="Doctor"
+                                               asp-action="Edit"
+                                               asp-route-DoctorId="@doctor.DoctorId"
+                                               class="btn btn-primary">
+                                                Edit
+                                            </a>
+
+                                            <form asp-controller="Doctor"
+                                                  asp-action="Delete"
+                                                  method="post"
+                                                  onsubmit="return confirm('Are you sure you want to delete this doctor?');">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="DoctorId"
+                                                       value="@doctor.DoctorId" />
+
+                                                <button type="submit"
+                                                        class="btn btn-ghost">
+                                                    Delete
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+                                    </td>
+                                }
+                            </tr>
+
+                            index++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7">
+                                No doctors found.
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+        </div>
+
+        @if (User.IsInRole("Patient"))
+        {
+            <p class="muted" style="margin-top:14px">
+                Doctor details are view-only.
+                To book a visit, open Appointments and choose an available doctor.
+            </p>
+        }
+
+    </section>
+</main>
+
+@section Scripts {
+
+    <script>
+       
+       
+        const searchDoctor = document.querySelector<HTMLInputElement>("#searchDoctor");
+        const searchSpecialization = document.querySelector<HTMLInputElement>("#searchSpecialization");
+
+        const doctorRows = document.querySelectorAll<HTMLTableRowElement>(
+            "#doctorsTable tbody tr"
+        );
+
+        function filterDoctors() {
+
+            const doctorName = searchDoctor?.value.toLowerCase() ?? "";
+            const specialization = searchSpecialization?.value.toLowerCase() ?? "";
+
+            doctorRows.forEach(row => {
+
+                const name =
+                    row.querySelector(".doctor-name")?.textContent?.toLowerCase() ?? "";
+
+                const spec =
+                    row.querySelector(".doctor-specialization")?.textContent?.toLowerCase() ?? "";
+
+                const matchesName = name.includes(doctorName);
+                const matchesSpecialization = spec.includes(specialization);
+
+                row.style.display =
+                    matchesName && matchesSpecialization ? "" : "none";
+            });
+        }
+
+        searchDoctor?.addEventListener("input", filterDoctors);
+        searchSpecialization?.addEventListener("input", filterDoctors);
+
+        
+    </script>
+}
