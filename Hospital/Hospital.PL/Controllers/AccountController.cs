@@ -52,6 +52,20 @@ namespace Hospital.PL.Controllers
             }
 
             var roleToAssign = model.Role == default ? Role.Patient : model.Role;
+            if (roleToAssign != Role.Patient &&roleToAssign != Role.Doctor &&roleToAssign != Role.Nurse)
+            {
+                ModelState.AddModelError("", "Invalid role selected.");
+                return View(model);
+            }
+
+            if (roleToAssign == Role.Doctor &&
+                (string.IsNullOrWhiteSpace(model.Specialization) ||
+                 string.IsNullOrWhiteSpace(model.LicenseNumber) ||
+                 model.Price == null))
+            {
+                ModelState.AddModelError("", "Doctor data (specialization, license, price) is required.");
+                return View(model);
+            }
 
             var user = new User
             {
@@ -77,7 +91,31 @@ namespace Hospital.PL.Controllers
                     await userManger.AddToRoleAsync(user, selectedRole);
                 }
 
-                if (roleToAssign == Role.Patient)
+                if (roleToAssign == Role.Doctor)
+                {
+                    try
+                    {
+                        var doctor = new Doctor(
+                            model.LicenseNumber!.Trim(),
+                            model.Specialization!.Trim(),
+                            model.Price!.Value)
+                        {
+                            DoctorId = Guid.NewGuid().ToString(),
+                            UserID = user.Id
+                        };
+
+                        _context.Doctors.Add(doctor);
+                        await _context.SaveChangesAsync();
+                    }
+                    catch
+                    {
+                        await userManger.DeleteAsync(user);
+                        ModelState.AddModelError("", "Could not create the doctor profile. Please try again.");
+                        return View(model);
+                    }
+                }
+               
+                else if (roleToAssign == Role.Patient)
                 {
                     var existingPatient = _context.Patients.FirstOrDefault(p => p.UserID == user.Id || p.Email == email);
                     if (existingPatient == null)
@@ -109,7 +147,6 @@ namespace Hospital.PL.Controllers
 
             return View(model);
         }
-
         [HttpGet]
         public IActionResult Login()
         {
