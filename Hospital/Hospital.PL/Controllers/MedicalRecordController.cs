@@ -98,7 +98,7 @@ namespace Hospital.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Delete(string recordID)
+        public IActionResult Delete(int recordID)
         {
             var result = medicalRecordService.Delete(recordID);
 

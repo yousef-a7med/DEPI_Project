@@ -10,6 +10,8 @@ namespace Hospital.BLL.ModelVM.MedicalRecords
         [Required]
         public string? DoctorId { get; set; }
 
+        public int? PatientId { get; set; }
+
         public string? NurseId { get; set; }
 
         [Required]

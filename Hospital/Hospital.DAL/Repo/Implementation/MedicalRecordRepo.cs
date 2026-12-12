@@ -1,7 +1,7 @@
 ﻿
 namespace Hospital.DAL.Repo.Implementation
 {
-    internal class MedicalRecordRepo : IMedicalRecordRepo
+    public class MedicalRecordRepo : IMedicalRecordRepo
     {
         private readonly HospitalDbContext Db;
         public MedicalRecordRepo(HospitalDbContext Db)
