@@ -1,249 +1,253 @@
-namespace Hospital.BLL.Service.Implementation
-{
-    public class PrescriptionItemService : IPrescriptionItemService
-    {
-        private readonly IPrescriptionItemRepo prescriptionItemRepo;
-        private readonly IPrescriptionRepo prescriptionRepo;
-        private readonly IMedicationRepo medicationRepo;
+//using Hospital.BLL.ModelVM.PrescriptionItem;
 
-        public PrescriptionItemService(
-            IPrescriptionItemRepo prescriptionItemRepo,
-            IPrescriptionRepo prescriptionRepo,
-            IMedicationRepo medicationRepo)
-        {
-            this.prescriptionItemRepo = prescriptionItemRepo;
-            this.prescriptionRepo = prescriptionRepo;
-            this.medicationRepo = medicationRepo;
-        }
+//namespace Hospital.BLL.Service.Implementation
+//{
+//    public class PrescriptionItemService : IPrescriptionItemService
+//    {
+//        private readonly IPrescriptionItemRepo prescriptionItemRepo;
+//        private readonly IPrescriptionRepo prescriptionRepo;
+//        private readonly IMedicationRepo medicationRepo;
 
-        public (bool, string?) Create(CreatePrescriptionItemVM createPrescriptionItemVM)
-        {
-            try
-            {
-                if (createPrescriptionItemVM is null)
-                    return (false, "Invalid prescription item data");
+//        public PrescriptionItemService(
+//            IPrescriptionItemRepo prescriptionItemRepo,
+//            IPrescriptionRepo prescriptionRepo,
+//            IMedicationRepo medicationRepo)
+//        {
+//            this.prescriptionItemRepo = prescriptionItemRepo;
+//            this.prescriptionRepo = prescriptionRepo;
+//            this.medicationRepo = medicationRepo;
+//        }
 
-                if (createPrescriptionItemVM.PrescriptionId <= 0)
-                    return (false, "Invalid prescription ID");
+//        public (bool, string?) Create(CreatePrescriptionItemVM createPrescriptionItemVM)
+//        {
+//            try
+//            {
+//                if (createPrescriptionItemVM is null)
+//                    return (false, "Invalid prescription item data");
 
-                if (createPrescriptionItemVM.MedicationId <= 0)
-                    return (false, "Invalid medication ID");
+//                if (createPrescriptionItemVM.PrescriptionId <= 0)
+//                    return (false, "Invalid prescription ID");
 
-                if (string.IsNullOrWhiteSpace(createPrescriptionItemVM.Frequency))
-                    return (false, "Frequency is required");
+//                if (createPrescriptionItemVM.MedicationId <= 0)
+//                    return (false, "Invalid medication ID");
 
-                if (createPrescriptionItemVM.Quantity <= 0)
-                    return (false, "Quantity must be greater than zero");
+//                if (string.IsNullOrWhiteSpace(createPrescriptionItemVM.Frequency))
+//                    return (false, "Frequency is required");
 
-                var prescription = prescriptionRepo.GetById(createPrescriptionItemVM.PrescriptionId);
-                if (prescription.Item1 || prescription.Item3 is null)
-                    return (false, "Prescription not found");
+//                if (createPrescriptionItemVM.Quantity <= 0)
+//                    return (false, "Quantity must be greater than zero");
 
-                var medication = medicationRepo.GetById(createPrescriptionItemVM.MedicationId);
-                if (medication.Item1 || medication.Item3 is null)
-                    return (false, "Medication not found");
+//                var prescription = prescriptionRepo.GetById(createPrescriptionItemVM.PrescriptionId);
+//                if (prescription.Item1 || prescription.Item3 is null)
+//                    return (false, "Prescription not found");
 
-                var duplicate = prescriptionItemRepo.GetAll(i =>
-                    i.PrescriptionId == createPrescriptionItemVM.PrescriptionId &&
-                    i.MedicationId == createPrescriptionItemVM.MedicationId);
-                if (!duplicate.Item1 && duplicate.Item3 is { Count: > 0 })
-                    return (false, "This medication is already in the prescription");
+//                var medication = medicationRepo.GetById(createPrescriptionItemVM.MedicationId);
+//                if (medication.Item1 || medication.Item3 is null)
+//                    return (false, "Medication not found");
 
-                var newItem = new PrescriptionItem
-                {
-                    PrescriptionId = createPrescriptionItemVM.PrescriptionId,
-                    MedicationId = createPrescriptionItemVM.MedicationId,
-                    Frequency = createPrescriptionItemVM.Frequency.Trim(),
-                    Quantity = createPrescriptionItemVM.Quantity,
-                    Duration = createPrescriptionItemVM.Duration
-                };
+//                var duplicate = prescriptionItemRepo.GetAll(i =>
+//                    i.PrescriptionId == createPrescriptionItemVM.PrescriptionId &&
+//                    i.MedicationId == createPrescriptionItemVM.MedicationId);
+//                if (!duplicate.Item1 && duplicate.Item3 is { Count: > 0 })
+//                    return (false, "This medication is already in the prescription");
 
-                var result = prescriptionItemRepo.Create(newItem);
-                if (result.Item1)
-                    return (false, result.Item2);
+//                var newItem = new PrescriptionItem
+//                {
+//                    PrescriptionId = createPrescriptionItemVM.PrescriptionId,
+//                    MedicationId = createPrescriptionItemVM.MedicationId,
+//                    Frequency = createPrescriptionItemVM.Frequency.Trim(),
+//                    Quantity = createPrescriptionItemVM.Quantity,
+//                    Duration = createPrescriptionItemVM.Duration
+//                };
 
-                return (true, null);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message);
-            }
-        }
+//                var result = prescriptionItemRepo.Create(newItem);
+//                if (result.Item1)
+//                    return (false, result.Item2);
 
-        public (bool, string?, PrescriptionItemVM?) Delete(int prescriptionItemId)
-        {
-            try
-            {
-                if (prescriptionItemId <= 0)
-                    return (false, "Invalid prescription item ID", null);
+//                return (true, null);
+//            }
+//            catch (Exception ex)
+//            {
+//                return (false, ex.Message);
+//            }
+//        }
 
-                var existing = prescriptionItemRepo.GetById(prescriptionItemId);
-                if (existing.Item1 || existing.Item3 is null)
-                    return (false, existing.Item2 ?? "Prescription item not found", null);
+//        public (bool, string?, PrescriptionItemVM?) Delete(int prescriptionItemId)
+//        {
+//            try
+//            {
+//                if (prescriptionItemId <= 0)
+//                    return (false, "Invalid prescription item ID", null);
 
-                var deletedItemVM = new PrescriptionItemVM
-                {
-                    PrescriptionItemId = existing.Item3.PrescriptionItemId,
-                    PrescriptionId = existing.Item3.PrescriptionId,
-                    MedicationId = existing.Item3.MedicationId,
-                    Frequency = existing.Item3.Frequency,
-                    Quantity = existing.Item3.Quantity,
-                    Duration = existing.Item3.Duration
-                };
+//                var existing = prescriptionItemRepo.GetById(prescriptionItemId);
+//                if (existing.Item1 || existing.Item3 is null)
+//                    return (false, existing.Item2 ?? "Prescription item not found", null);
 
-                var result = prescriptionItemRepo.Delete(prescriptionItemId);
-                if (result.Item1)
-                    return (false, result.Item2, null);
+//                var deletedItemVM = new PrescriptionItemVM
+//                {
+//                    PrescriptionItemId = existing.Item3.PrescriptionItemId,
+//                    PrescriptionId = existing.Item3.PrescriptionId ?? 0,
+//                    MedicationId = existing.Item3.MedicationId ?? 0,
+//                    Frequency = existing.Item3.Frequency,
+//                    Quantity = existing.Item3.Quantity,
+//                    Duration = existing.Item3.Duration
+//                };
 
-                return (true, null, deletedItemVM);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message, null);
-            }
-        }
+//                var result = prescriptionItemRepo.Delete(prescriptionItemId);
+//                if (result.Item1)
+//                    return (false, result.Item2, null);
 
-        public (bool, string?, EditPrescriptionItemVM?) Edit(EditPrescriptionItemVM editPrescriptionItemVM)
-        {
-            try
-            {
-                if (editPrescriptionItemVM is null)
-                    return (false, "Invalid prescription item data", null);
+//                return (true, null, deletedItemVM);
+//            }
+//            catch (Exception ex)
+//            {
+//                return (false, ex.Message, null);
+//            }
+//        }
 
-                if (editPrescriptionItemVM.PrescriptionItemId <= 0)
-                    return (false, "Invalid prescription item ID", null);
+//        public (bool, string?, EditPrescriptionItemVM?) Edit(EditPrescriptionItemVM editPrescriptionItemVM)
+//        {
+//            try
+//            {
+//                if (editPrescriptionItemVM is null)
+//                    return (false, "Invalid prescription item data", null);
 
-                if (string.IsNullOrWhiteSpace(editPrescriptionItemVM.Frequency))
-                    return (false, "Frequency is required", null);
+//                if (editPrescriptionItemVM.PrescriptionItemId <= 0)
+//                    return (false, "Invalid prescription item ID", null);
 
-                if (editPrescriptionItemVM.Quantity <= 0)
-                    return (false, "Quantity must be greater than zero", null);
+//                if (string.IsNullOrWhiteSpace(editPrescriptionItemVM.Frequency))
+//                    return (false, "Frequency is required", null);
 
-                var oldItem = prescriptionItemRepo.GetById(editPrescriptionItemVM.PrescriptionItemId);
-                if (oldItem.Item1 || oldItem.Item3 is null)
-                    return (false, oldItem.Item2 ?? "Prescription item not found", null);
+//                if (editPrescriptionItemVM.Quantity <= 0)
+//                    return (false, "Quantity must be greater than zero", null);
 
-                var newItem = new PrescriptionItem
-                {
-                    Frequency = editPrescriptionItemVM.Frequency.Trim(),
-                    Quantity = editPrescriptionItemVM.Quantity,
-                    Duration = editPrescriptionItemVM.Duration
-                };
+//                var oldItem = prescriptionItemRepo.GetById(editPrescriptionItemVM.PrescriptionItemId);
+//                if (oldItem.Item1 || oldItem.Item3 is null)
+//                    return (false, oldItem.Item2 ?? "Prescription item not found", null);
 
-                var result = prescriptionItemRepo.Edit(newItem, oldItem.Item3.PrescriptionItemId);
-                if (result.Item1)
-                    return (false, result.Item2, null);
+//                var newItem = new PrescriptionItem
+//                {
+//                    Frequency = editPrescriptionItemVM.Frequency.Trim(),
+//                    Quantity = editPrescriptionItemVM.Quantity,
+//                    Duration = editPrescriptionItemVM.Duration
+//                };
 
-                return (true, null, editPrescriptionItemVM);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message, null);
-            }
-        }
+//                var result = prescriptionItemRepo.Edit(newItem, oldItem.Item3.PrescriptionItemId);
+//                if (result.Item1)
+//                    return (false, result.Item2, null);
 
-        public (bool, string?, List<GetAllPrescriptionItemVM>?) GetAll()
-        {
-            try
-            {
-                var result = prescriptionItemRepo.GetAll(i => true);
+//                return (true, null, editPrescriptionItemVM);
+//            }
+//            catch (Exception ex)
+//            {
+//                return (false, ex.Message, null);
+//            }
+//        }
 
-                if (result.Item1)
-                    return (false, result.Item2 ?? "No prescription items found", new List<GetAllPrescriptionItemVM>());
+//        public (bool, string?, List<GetAllPrescriptionItemVM>?) GetAll()
+//        {
+//            try
+//            {
+//                var result = prescriptionItemRepo.GetAll(i => true);
 
-                var medicationNames = new Dictionary<int, string>();
-                var medications = medicationRepo.GetAll();
-                if (!medications.Item1 && medications.Item3 is not null)
-                    medicationNames = medications.Item3.ToDictionary(m => m.MedicationId, m => m.Name);
+//                if (result.Item1)
+//                    return (false, result.Item2 ?? "No prescription items found", new List<GetAllPrescriptionItemVM>());
 
-                var getAllItemsVM = result.Item3?
-                    .Select(i => new GetAllPrescriptionItemVM
-                    {
-                        PrescriptionItemId = i.PrescriptionItemId,
-                        PrescriptionId = i.PrescriptionId,
-                        MedicationId = i.MedicationId,
-                        MedicationName = medicationNames.GetValueOrDefault(i.MedicationId),
-                        Frequency = i.Frequency,
-                        Quantity = i.Quantity,
-                        Duration = i.Duration
-                    })
-                    .ToList() ?? new List<GetAllPrescriptionItemVM>();
+//                var medicationNames = new Dictionary<int, string>();
+//                var medications = medicationRepo.GetAll();
+//                if (!medications.Item1 && medications.Item3 is not null)
+//                    medicationNames = medications.Item3.ToDictionary(m => m.MedicationId, m => m.Name);
 
-                return (true, null, getAllItemsVM);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message, new List<GetAllPrescriptionItemVM>());
-            }
-        }
-        public (bool, string?, PrescriptionItemVM?) Save(PrescriptionItemVM prescriptionItemVM)
-        {
-            try
-            {
-                if (prescriptionItemVM is null)
-                    return (false, "Invalid prescription item data", null);
+//                var getAllItemsVM = result.Item3?
+//                    .Select(i => new GetAllPrescriptionItemVM
+//                    {
+//                        PrescriptionItemId = i.PrescriptionItemId,
+//                        PrescriptionId = i.PrescriptionId ?? 0,
+//                        MedicationId = i.MedicationId ?? 0,
+//                        MedicationName = i.MedicationId.HasValue
+//                            ? medicationNames.GetValueOrDefault(i.MedicationId.Value)
+//                            : null,
+//                        Frequency = i.Frequency,
+//                        Quantity = i.Quantity,
+//                        Duration = i.Duration
+//                    })
+//                    .ToList() ?? new List<GetAllPrescriptionItemVM>();
 
-                if (string.IsNullOrWhiteSpace(prescriptionItemVM.Frequency))
-                    return (false, "Frequency is required", null);
+//                return (true, null, getAllItemsVM);
+//            }
+//            catch (Exception ex)
+//            {
+//                return (false, ex.Message, new List<GetAllPrescriptionItemVM>());
+//            }
+//        }
+//        public (bool, string?, PrescriptionItemVM?) Save(PrescriptionItemVM prescriptionItemVM)
+//        {
+//            try
+//            {
+//                if (prescriptionItemVM is null)
+//                    return (false, "Invalid prescription item data", null);
 
-                if (prescriptionItemVM.Quantity <= 0)
-                    return (false, "Quantity must be greater than zero", null);
+//                if (string.IsNullOrWhiteSpace(prescriptionItemVM.Frequency))
+//                    return (false, "Frequency is required", null);
 
-                var existing = prescriptionItemVM.PrescriptionItemId > 0
-                    ? prescriptionItemRepo.GetById(prescriptionItemVM.PrescriptionItemId)
-                    : (true, (string?)null, (PrescriptionItem?)null);
+//                if (prescriptionItemVM.Quantity <= 0)
+//                    return (false, "Quantity must be greater than zero", null);
 
-                if (!existing.Item1 && existing.Item3 is not null)
-                {
-                    var updatedItem = new PrescriptionItem
-                    {
-                        Frequency = prescriptionItemVM.Frequency.Trim(),
-                        Quantity = prescriptionItemVM.Quantity,
-                        Duration = prescriptionItemVM.Duration
-                    };
+//                var existing = prescriptionItemVM.PrescriptionItemId > 0
+//                    ? prescriptionItemRepo.GetById(prescriptionItemVM.PrescriptionItemId)
+//                    : (true, (string?)null, (PrescriptionItem?)null);
 
-                    var editResult = prescriptionItemRepo.Edit(updatedItem, existing.Item3.PrescriptionItemId);
-                    if (editResult.Item1)
-                        return (false, editResult.Item2, null);
-                }
-                else
-                {
-                    if (prescriptionItemVM.PrescriptionId <= 0)
-                        return (false, "Invalid prescription ID", null);
+//                if (!existing.Item1 && existing.Item3 is not null)
+//                {
+//                    var updatedItem = new PrescriptionItem
+//                    {
+//                        Frequency = prescriptionItemVM.Frequency.Trim(),
+//                        Quantity = prescriptionItemVM.Quantity,
+//                        Duration = prescriptionItemVM.Duration
+//                    };
 
-                    if (prescriptionItemVM.MedicationId <= 0)
-                        return (false, "Invalid medication ID", null);
+//                    var editResult = prescriptionItemRepo.Edit(updatedItem, existing.Item3.PrescriptionItemId);
+//                    if (editResult.Item1)
+//                        return (false, editResult.Item2, null);
+//                }
+//                else
+//                {
+//                    if (prescriptionItemVM.PrescriptionId <= 0)
+//                        return (false, "Invalid prescription ID", null);
 
-                    var prescription = prescriptionRepo.GetById(prescriptionItemVM.PrescriptionId);
-                    if (prescription.Item1 || prescription.Item3 is null)
-                        return (false, "Prescription not found", null);
+//                    if (prescriptionItemVM.MedicationId <= 0)
+//                        return (false, "Invalid medication ID", null);
 
-                    var medication = medicationRepo.GetById(prescriptionItemVM.MedicationId);
-                    if (medication.Item1 || medication.Item3 is null)
-                        return (false, "Medication not found", null);
+//                    var prescription = prescriptionRepo.GetById(prescriptionItemVM.PrescriptionId);
+//                    if (prescription.Item1 || prescription.Item3 is null)
+//                        return (false, "Prescription not found", null);
 
-                    var newItem = new PrescriptionItem
-                    {
-                        PrescriptionId = prescriptionItemVM.PrescriptionId,
-                        MedicationId = prescriptionItemVM.MedicationId,
-                        Frequency = prescriptionItemVM.Frequency.Trim(),
-                        Quantity = prescriptionItemVM.Quantity,
-                        Duration = prescriptionItemVM.Duration
-                    };
+//                    var medication = medicationRepo.GetById(prescriptionItemVM.MedicationId);
+//                    if (medication.Item1 || medication.Item3 is null)
+//                        return (false, "Medication not found", null);
 
-                    var createResult = prescriptionItemRepo.Create(newItem);
-                    if (createResult.Item1)
-                        return (false, createResult.Item2, null);
+//                    var newItem = new PrescriptionItem
+//                    {
+//                        PrescriptionId = prescriptionItemVM.PrescriptionId,
+//                        MedicationId = prescriptionItemVM.MedicationId,
+//                        Frequency = prescriptionItemVM.Frequency.Trim(),
+//                        Quantity = prescriptionItemVM.Quantity,
+//                        Duration = prescriptionItemVM.Duration
+//                    };
 
-                    prescriptionItemVM.PrescriptionItemId = newItem.PrescriptionItemId;
-                }
+//                    var createResult = prescriptionItemRepo.Create(newItem);
+//                    if (createResult.Item1)
+//                        return (false, createResult.Item2, null);
 
-                return (true, null, prescriptionItemVM);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message, null);
-            }
-        }
-    }
-}
+//                    prescriptionItemVM.PrescriptionItemId = newItem.PrescriptionItemId;
+//                }
+
+//                return (true, null, prescriptionItemVM);
+//            }
+//            catch (Exception ex)
+//            {
+//                return (false, ex.Message, null);
+//            }
+//        }
+//    }
+//}

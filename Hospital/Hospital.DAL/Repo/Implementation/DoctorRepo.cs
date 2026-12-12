@@ -1,4 +1,6 @@
 ﻿
+using Microsoft.EntityFrameworkCore;
+
 namespace Hospital.DAL.Repo.Implementation
 {
     public class DoctorRepo : IDoctorRepo
@@ -68,17 +70,22 @@ namespace Hospital.DAL.Repo.Implementation
         {
             try
             {
-                var result = Db.Doctors.Where(filter).ToList();
-                if(result.Count>0)
-                    return (false, null, result);
-                return (true, "No Doctor Found", null);
+                var result = Db.Doctors
+                    .Include(d => d.User)
+                    .Where(filter)
+                    .ToList();
+
+                if (result.Count > 0)
+                    return (true, null, result);
+
+                return (false, "No Doctor Found", null);
             }
             catch (Exception ex)
-
             {
-                return (true, ex.Message, null);
+                return (false, ex.Message, null);
             }
         }
+        
 
         public (bool, string?, Doctor?) GetById(string doctorId)
         {

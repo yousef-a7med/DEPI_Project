@@ -58,7 +58,7 @@
 
                 <label>
                     Role
-                    <select asp-for="Role" required>
+                    <select asp-for="Role" id="roleSelect" required>
                         <option value="">-- Select Role --</option>
                         <option value="Patient">Patient</option>
                         <option value="Doctor">Doctor</option>
@@ -66,6 +66,27 @@
                     </select>
                     <span class="text-danger" asp-validation-for="Role"></span>
                 </label>
+
+              
+                <div id="doctorFields" style="display:none">
+                    <label>
+                        Specialization
+                        <input asp-for="Specialization" type="text" id="docSpec">
+                        <span class="text-danger" asp-validation-for="Specialization"></span>
+                    </label>
+
+                    <label>
+                        License Number
+                        <input asp-for="LicenseNumber" type="text" id="docLicense">
+                        <span class="text-danger" asp-validation-for="LicenseNumber"></span>
+                    </label>
+
+                    <label>
+                        Consultation Price
+                        <input asp-for="Price" type="number" step="0.01" min="0" id="docPrice">
+                        <span class="text-danger" asp-validation-for="Price"></span>
+                    </label>
+                </div>
 
                 <button type="submit" class="btn btn-primary">Register</button>
 
@@ -75,5 +96,29 @@
             </form>
         </section>
     </main>
+
+    <script>
+        (function () {
+            var sel = document.getElementById("roleSelect");
+            var box = document.getElementById("doctorFields");
+            var fields = [
+                document.getElementById("docSpec"),
+                document.getElementById("docLicense"),
+                document.getElementById("docPrice")
+            ];
+
+            function toggleDoctor() {
+                var isDoctor = sel.value === "Doctor";
+                box.style.display = isDoctor ? "block" : "none";
+               
+                fields.forEach(function (f) {
+                    if (f) f.required = isDoctor;
+                });
+            }
+
+            sel.addEventListener("change", toggleDoctor);
+            toggleDoctor(); 
+        })();
+    </script>
 </body>
 </html>

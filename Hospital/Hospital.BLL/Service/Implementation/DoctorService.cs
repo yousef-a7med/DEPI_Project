@@ -109,7 +109,13 @@ namespace Hospital.BLL.Service.Implementation
                     return (false, result.Item2 ?? "No doctor found", new List<GetAllVM>());
 
                 var getalldoctor = result.Item3?.Select(u => new GetAllVM
-                { LicenseNumber = u.LicenseNumber, Specialization = u.Specialization, Price = u.Price }).ToList() ?? new List<GetAllVM>();
+                {
+                    DoctorId = u.DoctorId,
+                    FullName = u.User?.FullName ?? "Unknown",
+                    LicenseNumber = u.LicenseNumber,
+                    Specialization = u.Specialization,
+                    Price = u.Price
+                }).ToList() ?? new List<GetAllVM>();
 
                 return (true, null, getalldoctor);
             }
@@ -119,4 +125,5 @@ namespace Hospital.BLL.Service.Implementation
             }
         }
     }
-}
+    }
+
