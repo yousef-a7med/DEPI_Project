@@ -141,16 +141,6 @@ namespace Hospital.PL.Controllers
                         var roles = await userManger.GetRolesAsync(user);
                         bool isAdmin = roles.Contains("Admin") || user.Role == Role.Admin;
 
-                        if (!isAdmin && !roles.Contains("Patient"))
-                        {
-                            if (!await roleManager.RoleExistsAsync("Patient"))
-                            {
-                                await roleManager.CreateAsync(new IdentityRole("Patient"));
-                            }
-
-                            await userManger.AddToRoleAsync(user, "Patient");
-                        }
-
                         await signInManager.SignInAsync(user, isPersistent);
 
                         if (isAdmin)
@@ -158,7 +148,13 @@ namespace Hospital.PL.Controllers
                             return Redirect("/DashBoard/Index");
                         }
 
+                        if (roles.Contains("Doctor"))
+                        {
+                            return Redirect("/DoctorPortal/Index");
+                        }
+
                         return Redirect("/PatientPortal/Index");
+
                     }
                 }
             }
