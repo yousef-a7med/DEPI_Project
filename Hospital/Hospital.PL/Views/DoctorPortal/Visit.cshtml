@@ -1,0 +1,318 @@
+﻿@model Hospital.PL.Models.VisitVM
+@{
+    Layout = null;
+    ViewData["Title"] = "Visit";
+    var rows = Model.Items.Any() ? Model.Items : new List<Hospital.PL.Models.PrescriptionLineVM> { new() };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hospital HMS</title>
+    <style>
+        :root {
+            --bg-page: #f4f7f9;
+            --bg-surface: #ffffff;
+            --bg-soft: #e9eff4;
+            --text-main: #0f2942;
+            --text-muted: #5c7082;
+            --primary: #7c1d32;
+            --primary-dark: #5e1324;
+            --banner-grad: linear-gradient(120deg, #0b253a 0%, #133856 60%, #1d4e75 100%);
+            --border-color: #dbe3ea;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow: 0 10px 24px -12px rgba(11, 37, 58, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg-page);
+            color: var(--text-main);
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.5;
+        }
+
+        .wrap {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px 20px 56px;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 14px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .hero {
+            background: var(--banner-grad);
+            color: #fff;
+            border-radius: var(--radius-lg);
+            padding: 22px 26px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+            .hero h1 {
+                font-size: 1.4rem;
+                margin-bottom: 4px;
+            }
+
+            .hero p {
+                color: rgba(255,255,255,0.85);
+                font-size: 0.95rem;
+            }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 18px;
+        }
+
+            .card h2 {
+                font-size: 1.05rem;
+                margin-bottom: 14px;
+            }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 16px;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+
+        label.f {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin: 12px 0 5px;
+        }
+
+        textarea, input[type=text], input[type=number], select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--bg-page);
+            color: var(--text-main);
+            font-size: 0.92rem;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .med-row {
+            display: grid;
+            grid-template-columns: 2.2fr 0.8fr 1.4fr 1.2fr auto;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .med-head {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .btn-x {
+            border: none;
+            background: transparent;
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        .btn-add {
+            border: 1px dashed var(--border-color);
+            background: transparent;
+            padding: 9px 14px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: var(--radius-md);
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+            .btn-save:hover {
+                background: var(--primary-dark);
+            }
+
+        .hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .text-danger {
+            color: #b91c1c;
+            font-size: 0.82rem;
+        }
+
+        @@media (max-width: 700px) {
+            .med-row {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .med-head {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <a class="back" href="/DoctorPortal/Index">&larr; Back to dashboard</a>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert-error">
+                @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@e.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <div class="hero">
+            <h1>Visit: @Model.PatientName</h1>
+            <p>@Model.DateText &bull; @Model.TimeText</p>
+        </div>
+
+        <form asp-action="Visit" asp-controller="DoctorPortal" method="post" id="visitForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.AppointmentId" />
+
+            <div class="card">
+                <h2>1. Medical Record</h2>
+
+                <label class="f">Symptoms</label>
+                <textarea name="Symptoms">@Model.Symptoms</textarea>
+
+                <label class="f">Diagnosis *</label>
+                <textarea name="Diagnosis" required>@Model.Diagnosis</textarea>
+
+                <label class="f">Treatment Plan</label>
+                <textarea name="TreatmentPlan">@Model.TreatmentPlan</textarea>
+            </div>
+
+            <div class="card">
+                <h2>2. Prescription (optional)</h2>
+
+                @if (!Model.Medications.Any())
+                {
+                    <div class="hint">No medications available in stock. Ask the admin/pharmacy to add medications.</div>
+                }
+                else
+                {
+                    <div class="med-row med-head">
+                        <div>Medication</div><div>Qty</div><div>Frequency</div><div>Duration</div><div></div>
+                    </div>
+
+                    <div id="rows">
+                        @foreach (var r in rows)
+                        {
+                            <div class="med-row item-row">
+                                <select class="m-id">
+                                    <option value="0">-- Select medication --</option>
+                                    @foreach (var m in Model.Medications)
+                                    {
+                                        <option value="@m.Id" selected="@(m.Id == r.MedicationId)">@m.Name (stock: @m.Stock)</option>
+                                    }
+                                </select>
+                                <input type="number" min="1" class="m-qty" value="@(r.Quantity <= 0 ? 1 : r.Quantity)" />
+                                <input type="text" class="m-freq" placeholder="3 times daily" value="@r.Frequency" />
+                                <input type="text" class="m-dur" placeholder="7 days" value="@r.Duration" />
+                                <button type="button" class="btn-x" onclick="removeRow(this)" title="Remove">&times;</button>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="button" class="btn-add" onclick="addRow()">+ Add medication</button>
+
+                    <label class="f">Instructions for the patient</label>
+                    <textarea name="Instructions" placeholder="e.g. take after meals">@Model.Instructions</textarea>
+                    <div class="hint">Stock is deducted later, when the pharmacist dispenses the prescription.</div>
+                }
+            </div>
+
+            <button type="submit" class="btn-save">Complete Visit &amp; Save</button>
+        </form>
+    </div>
+
+    <script>
+        var container = document.getElementById("rows");
+        function reindex() {
+            if (!container) return;
+            var rows = container.querySelectorAll(".item-row");
+            rows.forEach(function (row, i) {
+                row.querySelector(".m-id").name = "Items[" + i + "].MedicationId";
+                row.querySelector(".m-qty").name = "Items[" + i + "].Quantity";
+                row.querySelector(".m-freq").name = "Items[" + i + "].Frequency";
+                row.querySelector(".m-dur").name = "Items[" + i + "].Duration";
+            });
+        }
+
+        function addRow() {
+            var first = container.querySelector(".item-row");
+            var clone = first.cloneNode(true);
+            clone.querySelector(".m-id").value = "0";
+            clone.querySelector(".m-qty").value = "1";
+            clone.querySelector(".m-freq").value = "";
+            clone.querySelector(".m-dur").value = "";
+            container.appendChild(clone);
+            reindex();
+        }
+
+        function removeRow(btn) {
+            var rows = container.querySelectorAll(".item-row");
+            if (rows.length === 1) {
+               
+                var r = rows[0];
+                r.querySelector(".m-id").value = "0";
+                r.querySelector(".m-qty").value = "1";
+                r.querySelector(".m-freq").value = "";
+                r.querySelector(".m-dur").value = "";
+                return;
+            }
+            btn.closest(".item-row").remove();
+            reindex();
+        }
+
+        document.getElementById("visitForm").addEventListener("submit", reindex);
+        reindex();
+    </script>
+</body>
+</html>
