@@ -25,7 +25,7 @@ namespace Hospital.PL.Controllers
             var doctor = await _context.Doctors
                 .Include(d => d.User)
                 .Include(d => d.DoctorSchedules)
-                .FirstOrDefaultAsync(d => d.UserID == userId);
+                .FirstOrDefaultAsync(d => d.UserID == userId);  
 
             if (doctor is null)
                 return NotFound("No doctor profile linked to your account was found:(");
@@ -83,7 +83,7 @@ namespace Hospital.PL.Controllers
                         Id = s.DoctorScheduleId,
                         Day = s.DayOfWeek.ToString(),
                         Time = $"{s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm}",
-                        IsAvailable = s.IsAvailable == IsActive.Active
+                        IsAvailable = s.IsAvailable 
                     }).ToList()
             };
 
@@ -127,7 +127,7 @@ namespace Hospital.PL.Controllers
             {
                 DoctorScheduleId = Guid.NewGuid().ToString(),
                 DoctorId = doctor.DoctorId,
-                IsAvailable = IsActive.Active
+                IsAvailable = true
             };
             _context.DoctorSchedule.Add(slot);
             await _context.SaveChangesAsync();
