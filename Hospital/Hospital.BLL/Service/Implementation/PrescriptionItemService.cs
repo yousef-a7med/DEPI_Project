@@ -1,3 +1,5 @@
+using Hospital.BLL.ModelVM.PrescriptionItem;
+
 namespace Hospital.BLL.Service.Implementation
 {
     public class PrescriptionItemService : IPrescriptionItemService
@@ -84,8 +86,8 @@ namespace Hospital.BLL.Service.Implementation
                 var deletedItemVM = new PrescriptionItemVM
                 {
                     PrescriptionItemId = existing.Item3.PrescriptionItemId,
-                    PrescriptionId = existing.Item3.PrescriptionId,
-                    MedicationId = existing.Item3.MedicationId,
+                    PrescriptionId = existing.Item3.PrescriptionId ?? 0,
+                    MedicationId = existing.Item3.MedicationId ?? 0,
                     Frequency = existing.Item3.Frequency,
                     Quantity = existing.Item3.Quantity,
                     Duration = existing.Item3.Duration
@@ -160,9 +162,11 @@ namespace Hospital.BLL.Service.Implementation
                     .Select(i => new GetAllPrescriptionItemVM
                     {
                         PrescriptionItemId = i.PrescriptionItemId,
-                        PrescriptionId = i.PrescriptionId,
-                        MedicationId = i.MedicationId,
-                        MedicationName = medicationNames.GetValueOrDefault(i.MedicationId),
+                        PrescriptionId = i.PrescriptionId ?? 0,
+                        MedicationId = i.MedicationId ?? 0,
+                        MedicationName = i.MedicationId.HasValue
+                            ? medicationNames.GetValueOrDefault(i.MedicationId.Value)
+                            : null,
                         Frequency = i.Frequency,
                         Quantity = i.Quantity,
                         Duration = i.Duration

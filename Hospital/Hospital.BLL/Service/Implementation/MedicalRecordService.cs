@@ -1,4 +1,11 @@
-﻿
+﻿using Hospital.BLL.ModelVM.MedicalRecords;
+using Hospital.BLL.Service.Abstraction;
+using Hospital.DAL.Entities;
+using Hospital.DAL.Repo.Abstraction;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 namespace Hospital.BLL.Service.Implementation
 {
     public class MedicalRecordService : IMedicalRecordService
@@ -20,50 +27,47 @@ namespace Hospital.BLL.Service.Implementation
                 if (string.IsNullOrWhiteSpace(createRecordVM.Diagnosis))
                     return (false, "Diagnosis is required");
 
-                var newRecord = new Medicsirecords 
+
+
+                var newRecord = new MedicalRecord
                 {
+                   
                     Diagnosis = createRecordVM.Diagnosis,
                     TreatmentPlan = createRecordVM.TreatmentPlan,
-                    PatientId = createRecordVM.PatientId,
-                    DoctorId = createRecordVM.DoctorId 
+                    DoctorId = createRecordVM.DoctorId,
+                   
                 };
+                
 
-                medicalRecordRepo.Create(newRecord);
-                return (false, null);
+                return medicalRecordRepo.Create(newRecord);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (false, ex.Message);
             }
         }
 
-        public (bool, string?, MedicalRecordVM?) Delete(string RecordID)
+        public (bool, string?, List<GetAllMedicalRecordVM>?) GetAll()
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(RecordID))
-                    return (false, "Invalid record ID", null);
+                var result = medicalRecordRepo.GetAll(r => true);
 
-                int id = int.Parse(RecordID);
-                var result = medicalRecordRepo.GetById(id);
+                if (!result.Item1)
+                    return (false, result.Item2 ?? "Error loading medical records", new List<GetAllMedicalRecordVM>());
 
-                if (result.Item3 is null)
-                    return (false, "Medical record not found", null);
+                var list = result.Item3?
+                    .Select(r => new GetAllMedicalRecordVM
+                    {
+                        Diagnosis = r.Diagnosis,                    
+                        DoctorId = r.DoctorId
+                    }).ToList() ?? new List<GetAllMedicalRecordVM>();
 
-                var deletedRecordVm = new MedicalRecordVM
-                {
-                    Id = result.Item3.ID, 
-                    Diagnosis = result.Item3.Diagnosis,
-                    TreatmentPlan = result.Item3.TreatmentPlan,
-                    PatientId = result.Item3.PatientId
-                };
-
-                medicalRecordRepo.Delete(id);
-                return (true, null, deletedRecordVm);
+                return (true, null, list);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, null);
+                return (false, ex.Message, new List<GetAllMedicalRecordVM>());
             }
         }
 
@@ -74,23 +78,29 @@ namespace Hospital.BLL.Service.Implementation
                 if (editRecordVM is null)
                     return (false, "Invalid medical record data", null);
 
+                if (editRecordVM.MedicalRecordId <=0)
+                    return (false, "Invalid record ID", null);
+
                 if (string.IsNullOrWhiteSpace(editRecordVM.Diagnosis))
                     return (false, "Diagnosis is required", null);
 
-                int id = int.Parse(editRecordVM.Id);
-                var oldRecord = medicalRecordRepo.GetById(id);
+                var oldRecord = medicalRecordRepo.GetByID(editRecordVM.MedicalRecordId);
 
-                if (oldRecord.Item3 is null)
-                    return (false, "Medical record not found", null);
+                if (!oldRecord.Item1 || oldRecord.Item3 is null)
+                    return (false, oldRecord.Item2 ?? "Medical record not found", null);
 
-                var newEditRecord = new Medicsirecords
-                {
+                var updatedEntity = new MedicalRecord
+                {    
                     Diagnosis = editRecordVM.Diagnosis,
-                    TreatmentPlan = editRecordVM.TreatmentPlan,
-                    PatientId = editRecordVM.PatientId
+                    TreatmentPlan = editRecordVM.TreatmentPlan,                
+                    DoctorId = editRecordVM.DoctorId
                 };
 
-                medicalRecordRepo.Edit(newEditRecord, oldRecord.Item3.ID);
+                var editResult = medicalRecordRepo.Edit(updatedEntity, oldRecord.Item3.MedicalRecordId);
+
+                if (!editResult.Item1)
+                    return (false, editResult.Item2, null);
+
                 return (true, null, editRecordVM);
             }
             catch (Exception ex)
@@ -99,72 +109,42 @@ namespace Hospital.BLL.Service.Implementation
             }
         }
 
-        public (bool, string?, List<GetAllMedicalRecordVM>?) GetAll()
+        public (bool, string?, MedicalRecordVM?) Delete(int RecordID)
         {
             try
             {
-                var result = medicalRecordRepo.GetAll(r => true);
+                if (RecordID <= 0)
+                    return (false, "Invalid record ID", null);
 
-                if (result.Item1)
-                    return (false, result.Item2 ?? "No records found", new List<GetAllMedicalRecordVM>());
+                var existing = medicalRecordRepo.GetByID(RecordID);
 
-                var getAllRecordVm = result.Item3?
-                    .Select(r => new GetAllMedicalRecordVM
-                    {
-                        Id = r.ID,
-                        Diagnosis = r.Diagnosis,
-                        TreatmentPlan = r.TreatmentPlan,
-                        PatientId = r.PatientId
-                    })
-                    .ToList() ?? new List<GetAllMedicalRecordVM>();
+                if (!existing.Item1 || existing.Item3 is null)
+                    return (false, existing.Item2 ?? "Medical record not found", null);
 
-                return (true, null, getAllRecordVm);
+                var deletedVm = new MedicalRecordVM
+                {
+                    MedicalRecordId = existing.Item3.MedicalRecordId,
+                    Diagnosis = existing.Item3.Diagnosis,
+                    TreatmentPlan = existing.Item3.TreatmentPlan,               
+                    DoctorId = existing.Item3.DoctorId
+                };
+
+                var delResult = medicalRecordRepo.Delete(RecordID);
+
+                if (!delResult.Item1)
+                    return (false, delResult.Item2, null);
+
+                return (true, null, deletedVm);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, new List<GetAllMedicalRecordVM>());
+                return (false, ex.Message, null);
             }
         }
 
         public (bool, string?, MedicalRecordVM?) Save(MedicalRecordVM recordVM)
         {
-            try
-            {
-                if (recordVM is null)
-                    return (false, "Invalid medical record data", new MedicalRecordVM());
-
-                if (string.IsNullOrWhiteSpace(recordVM.Diagnosis))
-                    return (false, "Diagnosis is required", new MedicalRecordVM());
-
-                var existingRecord = medicalRecordRepo.GetById(recordVM.Id);
-
-                if (existingRecord.Item3 is not null)
-                {
-                    var updatedRecord = new Medicsirecords
-                    {
-                        Diagnosis = recordVM.Diagnosis,
-                        TreatmentPlan = recordVM.TreatmentPlan,
-                        PatientId = recordVM.PatientId
-                    };
-                    medicalRecordRepo.Edit(updatedRecord, existingRecord.Item3.ID);
-                }
-                else
-                {
-                    var newRecord = new Medicsirecords
-                    {
-                        Diagnosis = recordVM.Diagnosis,
-                        TreatmentPlan = recordVM.TreatmentPlan,
-                        PatientId = recordVM.PatientId
-                    };
-                    medicalRecordRepo.Create(newRecord);
-                }
-
-                return (true, null, recordVM);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message, new MedicalRecordVM());
-            }
+            return (false, "Not implemented", null);
         }
     }
 }

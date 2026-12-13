@@ -1,3 +1,5 @@
+using Hospital.BLL.ModelVM.Medication;
+
 namespace Hospital.BLL.Service.Abstraction
 {
     public interface IMedicationService

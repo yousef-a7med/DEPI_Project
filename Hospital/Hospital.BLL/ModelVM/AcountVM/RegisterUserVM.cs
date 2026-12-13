@@ -14,6 +14,9 @@ namespace Hospital.BLL.ModelVM.AcountVM
 
         [Required, EmailAddress]
         public string Email { get; set; }
+        public string? Specialization { get; set; }
+        public string? LicenseNumber { get; set; }
+        public decimal? Price { get; set; }
 
         [Required]
         public Hospital.DAL.Enum.Role Role { get; set; }

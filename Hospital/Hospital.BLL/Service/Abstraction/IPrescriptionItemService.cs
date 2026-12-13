@@ -1,3 +1,5 @@
+using Hospital.BLL.ModelVM.PrescriptionItem;
+
 namespace Hospital.BLL.Service.Abstraction
 {
     public interface IPrescriptionItemService

@@ -1,4 +1,5 @@
-﻿ 
+﻿using Hospital.BLL.ModelVM.Appointments;
+
 namespace Hospital.BLL.Service.Implementation
 {
     public class AppointmentService : IAppointmentService
@@ -12,33 +13,35 @@ namespace Hospital.BLL.Service.Implementation
 
         public (bool, string?) Create(CreateAppointmentVM createAppointmentVM)
         {
-            try
+
             {
-                if (createAppointmentVM is null)
-                    return (false, "Invalid appointment data");
-
-                if (createAppointmentVM.AppointmentDate == default || createAppointmentVM.AppointmentDate < DateTime.Now)
-                    return (false, "Invalid appointment date");
-
-                
-
-                var newAppointment = new Appointment
+                try
                 {
-                    AppointmentDate = createAppointmentVM.AppointmentDate,
-                    Status = createAppointmentVM.Status, 
-                    DoctorId = createAppointmentVM.DoctorId,
-                    PatientId = createAppointmentVM.PatientId
-                };
+                    if (createAppointmentVM is null)
+                        return (false, "Invalid appointment data");
 
-                appointmentRepo.Create(newAppointment);
-                return (false, null);
-            }
-            catch (Exception ex)
-            {
-                return (true, ex.Message);
+                    if (createAppointmentVM.AppointmentDate == default || createAppointmentVM.AppointmentDate < DateTime.Now)
+                        return (false, "Invalid appointment date");
+
+
+
+                    var newAppointment = new Appointment
+                    {
+                        AppointmentDate = createAppointmentVM.AppointmentDate,
+                        Status = createAppointmentVM.Status,
+                        DoctorId = createAppointmentVM.DoctorId,
+                        PatientId = createAppointmentVM.PatientId
+                    };
+
+                    appointmentRepo.Create(newAppointment);
+                    return (true, null);
+                }
+                catch (Exception ex)
+                {
+                    return (false, ex.Message);
+                }
             }
         }
-
         public (bool, string?, AppointmentVM?) Delete(string AppointmentID)
         {
             try
@@ -46,7 +49,7 @@ namespace Hospital.BLL.Service.Implementation
                 if (string.IsNullOrWhiteSpace(AppointmentID))
                     return (false, "Invalid appointment ID", null);
 
-               
+
                 int id = int.Parse(AppointmentID);
                 var result = appointmentRepo.GetById(id);
 
@@ -55,7 +58,7 @@ namespace Hospital.BLL.Service.Implementation
 
                 var deletedAppointmentVm = new AppointmentVM
                 {
-                    Id = result.Item3.AppointmentId,
+                  AppointmentId = result.Item3.AppointmentId,
                     AppointmentDate = result.Item3.AppointmentDate,
                     DoctorId = result.Item3.DoctorId,
                     PatientId = result.Item3.PatientId
@@ -80,7 +83,7 @@ namespace Hospital.BLL.Service.Implementation
                 if (editAppointmentVM.AppointmentDate == default || editAppointmentVM.AppointmentDate < DateTime.Now)
                     return (false, "Invalid appointment date", null);
 
-                int id = int.Parse(editAppointmentVM.Id);
+                int id = (editAppointmentVM.AppointmentId);
                 var oldAppointment = appointmentRepo.GetById(id);
 
                 if (oldAppointment.Item3 is null)
@@ -101,12 +104,11 @@ namespace Hospital.BLL.Service.Implementation
                 return (false, ex.Message, null);
             }
         }
-
         public (bool, string?, List<GetAllAppointmentVM>?) GetAll()
         {
             try
             {
-                var result = appointmentRepo.GetAll(a => true); 
+                var result = appointmentRepo.GetAll(a => true);
 
                 if (result.Item1)
                     return (false, result.Item2 ?? "No appointments found", new List<GetAllAppointmentVM>());
@@ -114,10 +116,10 @@ namespace Hospital.BLL.Service.Implementation
                 var getAllAppointmentVm = result.Item3?
                     .Select(a => new GetAllAppointmentVM
                     {
-                        Id = a.AppointmentId,
+                        AppointmentId = a.AppointmentId,
                         AppointmentDate = a.AppointmentDate,
-                        DoctorId = a.DoctorId,
-                        PatientId = a.PatientId
+                        DoctorName = a.DoctorId,
+                        PatientName = a.PatientId
                     })
                     .ToList() ?? new List<GetAllAppointmentVM>();
 
@@ -139,7 +141,7 @@ namespace Hospital.BLL.Service.Implementation
                 if (appointmentVM.AppointmentDate == default || appointmentVM.AppointmentDate < DateTime.Now)
                     return (false, "Invalid appointment date", new AppointmentVM());
 
-                var existingAppointment = appointmentRepo.GetById(appointmentVM.Id);
+                var existingAppointment = appointmentRepo.GetById(appointmentVM.AppointmentId);
 
                 if (existingAppointment.Item3 is not null)
                 {
@@ -168,6 +170,15 @@ namespace Hospital.BLL.Service.Implementation
             {
                 return (false, ex.Message, new AppointmentVM());
             }
+        }
+        (bool, string?, AppointmentVM?) IAppointmentService.Delete(string AppointmentID)
+        {
+            throw new NotImplementedException();
+        }
+
+        (bool, string?, List<GetAllAppointmentVM>?) IAppointmentService.GetAll()
+        {
+            throw new NotImplementedException();
         }
     }
 }

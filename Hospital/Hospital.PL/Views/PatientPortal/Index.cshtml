@@ -624,7 +624,7 @@
                     }
 
                     var availableSlots = doc.DoctorSchedules?
-                        .Where(s => s.IsAvailable)
+                        .Where(s => s.IsAvailable == Hospital.DAL.Enum.IsActive.Active)
                         .ToList() ?? new List<DoctorSchedule>();
 
                     <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">

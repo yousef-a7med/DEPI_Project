@@ -5,6 +5,8 @@ using Hospital.DAL.Repo.Abstraction;
 using Hospital.DAL.Repo.Implementation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Hospital.BLL.Service.Abstraction;
+using Hospital.BLL.Service.Implementation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,9 +37,20 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/Login";
 });
-
+builder.Services.AddScoped<IDoctorRepo,DoctorRepo>();
+builder.Services.AddScoped<IDoctorService, DoctorService>();
+builder.Services.AddScoped<IDoctorScheduleRepo, DoctorscheduleRepo>();
+builder.Services.AddScoped<IDoctorScheduleService,DoctorScheduleService>();
 builder.Services.AddScoped<IPatientRepo, PatientRepo>();
 builder.Services.AddScoped<IPatientService, PatientService>();
+builder.Services.AddScoped<INurseRepo, NurseRepo>();
+builder.Services.AddScoped<INurseService, NurseService>();
+builder.Services.AddScoped<IPrescriptionRepo, PrescriptionRepo>();
+builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
+builder.Services.AddScoped<IAppointmentRepo, AppointmentRepo>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IMedicalRecordRepo, MedicalRecordRepo>();
+builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 
 var app = builder.Build();
 

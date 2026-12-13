@@ -7,6 +7,7 @@ namespace Hospital.PL.Controllers
 
     public class DoctorController : Controller
     {
+
         private IDoctorService doctorService;
         public DoctorController(IDoctorService doctorService)
         {
@@ -23,7 +24,7 @@ namespace Hospital.PL.Controllers
         }
 
         [HttpGet]
-        public IActionResult Creat()
+        public IActionResult Create()
         {
             return View();
         }

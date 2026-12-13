@@ -1,4 +1,6 @@
-﻿namespace Hospital.BLL.Service.Abstraction
+﻿using Hospital.BLL.ModelVM.Appointments;
+
+namespace Hospital.BLL.Service.Abstraction
 {
     public interface IAppointmentService
     {
