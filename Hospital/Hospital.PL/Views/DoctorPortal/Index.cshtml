@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Hospital HMS</title>
     <style>
-       
+        
         :root {
             --bg-page: #f4f7f9;
             --bg-surface: #ffffff;
@@ -46,8 +46,6 @@
             margin: 0 auto;
             padding: 20px 24px 48px;
         }
-
-      
         .topbar {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -152,8 +150,6 @@
             .dropdown-item:hover {
                 background: var(--bg-soft);
             }
-
-        /* Hero Banner */
         .hero-banner {
             background: var(--banner-grad);
             color: #ffffff;
@@ -236,7 +232,7 @@
             border: 1px solid #fca5a5;
         }
 
-        
+      
         .section-title {
             display: flex;
             align-items: center;
@@ -248,7 +244,6 @@
                 font-size: 1.2rem;
                 color: var(--text-main);
             }
-
         .table-card {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -348,7 +343,7 @@
         <div class="table-card">
             <table class="t">
                 <thead>
-                    <tr><th>Time</th><th>Patient</th><th>Status</th></tr>
+                    <tr><th>Time</th><th>Patient</th><th>Status</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var a in Model.Today)
@@ -357,17 +352,24 @@
                             <td>@a.Time</td>
                             <td>@a.PatientName</td>
                             <td><span class="badge">@a.Status</span></td>
+                            <td>
+                                @if (a.Status == "Pending")
+                                {
+                                    <a href="/DoctorPortal/Visit?id=@a.Id"
+                                       style="background:var(--primary); color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:700; font-size:0.82rem;">
+                                        Start Visit
+                                    </a>
+                                }
+                            </td>
                         </tr>
                     }
                     @if (!Model.Today.Any())
                     {
-                        <tr><td colspan="3" class="empty-row">No appointments today</td></tr>
+                        <tr><td colspan="4" class="empty-row">No appointments today</td></tr>
                     }
                 </tbody>
             </table>
         </div>
-
-     
         <div class="section-title"><h2>Upcoming Appointments</h2></div>
         <div class="table-card">
             <table class="t">
@@ -415,6 +417,9 @@
                     <label style="display:block; font-size:0.8rem; color:var(--text-muted);">To</label>
                     <input type="time" name="end" required style="padding:7px; border-radius:8px; border:1px solid var(--border-color);" />
                 </div>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; padding-bottom:8px;">
+                    <input type="checkbox" name="everyDay" value="true" /> Every day
+                </label>
                 <button type="submit"
                         style="padding:9px 16px; border:none; border-radius:8px; background:var(--primary); color:#fff; font-weight:700; cursor:pointer;">
                     Add Slot
