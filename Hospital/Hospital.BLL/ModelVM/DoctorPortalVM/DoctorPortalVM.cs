@@ -20,7 +20,7 @@
 
     public class AppointmentRow
     {
-        public int Id { get; set; } 
+        public string Id { get; set; } 
         public string PatientName { get; set; } = "";
         public string Date { get; set; } = "";
         public string Time { get; set; } = "";
@@ -29,6 +29,7 @@
 
     public class ScheduleRow
     {
+        public string Id { get; set; } = "";
         public string Day { get; set; } = "";
         public string Time { get; set; } = "";
         public bool IsAvailable { get; set; }

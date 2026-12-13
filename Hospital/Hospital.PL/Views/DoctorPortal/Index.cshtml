@@ -1,4 +1,5 @@
-﻿@model Hospital.PL.Models.DoctorPortalVM
+﻿@using Hospital.DAL.Enum
+@model Hospital.PL.Models.DoctorPortalVM
 @{
     Layout = null;
     ViewData["Title"] = "Doctor Portal";
@@ -10,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Hospital HMS</title>
     <style>
-        /* Hospital HMS Palette */
+        
         :root {
             --bg-page: #f4f7f9;
             --bg-surface: #ffffff;
@@ -45,8 +46,6 @@
             margin: 0 auto;
             padding: 20px 24px 48px;
         }
-
-        /* Top Bar */
         .topbar {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -88,8 +87,6 @@
             align-items: center;
             gap: 12px;
         }
-
-        /* Profile Dropdown */
         .profile-dropdown {
             position: relative;
         }
@@ -153,8 +150,6 @@
             .dropdown-item:hover {
                 background: var(--bg-soft);
             }
-
-        /* Hero Banner */
         .hero-banner {
             background: var(--banner-grad);
             color: #ffffff;
@@ -237,7 +232,7 @@
             border: 1px solid #fca5a5;
         }
 
-        /* Section Header */
+      
         .section-title {
             display: flex;
             align-items: center;
@@ -249,8 +244,6 @@
                 font-size: 1.2rem;
                 color: var(--text-main);
             }
-
-        /* Tables */
         .table-card {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -301,8 +294,6 @@
 </head>
 <body>
     <div class="portal-wrapper">
-
-        <!-- Topbar -->
         <header class="topbar">
             <a href="/DoctorPortal/Index" class="brand">
                 <span class="brand-badge">H</span>
@@ -334,8 +325,6 @@
         {
             <div class="alert-banner alert-error">@TempData["ErrorMessage"]</div>
         }
-
-        <!-- Hero Banner -->
         <section class="hero-banner">
             <div>
                 <span class="hero-tag">Doctor Portal</span>
@@ -350,13 +339,11 @@
                 <div class="stat-box"><strong>@Model.CompletedThisMonth</strong><span>Completed (month)</span></div>
             </div>
         </section>
-
-        <!-- Today -->
         <div class="section-title"><h2>Today's Appointments</h2></div>
         <div class="table-card">
             <table class="t">
                 <thead>
-                    <tr><th>Time</th><th>Patient</th><th>Status</th></tr>
+                    <tr><th>Time</th><th>Patient</th><th>Status</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var a in Model.Today)
@@ -365,17 +352,24 @@
                             <td>@a.Time</td>
                             <td>@a.PatientName</td>
                             <td><span class="badge">@a.Status</span></td>
+                            <td>
+                                @if (a.Status == "Pending")
+                                {
+                                    <a href="/DoctorPortal/Visit?id=@a.Id"
+                                       style="background:var(--primary); color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:700; font-size:0.82rem;">
+                                        Start Visit
+                                    </a>
+                                }
+                            </td>
                         </tr>
                     }
                     @if (!Model.Today.Any())
                     {
-                        <tr><td colspan="3" class="empty-row">No appointments today</td></tr>
+                        <tr><td colspan="4" class="empty-row">No appointments today</td></tr>
                     }
                 </tbody>
             </table>
         </div>
-
-        <!-- Upcoming -->
         <div class="section-title"><h2>Upcoming Appointments</h2></div>
         <div class="table-card">
             <table class="t">
@@ -400,12 +394,41 @@
             </table>
         </div>
 
-        <!-- Schedule -->
         <div class="section-title"><h2>My Weekly Schedule</h2></div>
         <div class="table-card">
+
+            <form asp-action="AddSlot" asp-controller="DoctorPortal" method="post"
+                  style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label style="display:block; font-size:0.8rem; color:var(--text-muted);">Day</label>
+                    <select name="day" required style="padding:8px; border-radius:8px; border:1px solid var(--border-color);">
+                        @foreach (var d in System.Enum.GetValues<DaysOfWeek>())
+                        {
+                            <option value="@d">@d</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.8rem; color:var(--text-muted);">From</label>
+                    <input type="time" name="start" required style="padding:7px; border-radius:8px; border:1px solid var(--border-color);" />
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.8rem; color:var(--text-muted);">To</label>
+                    <input type="time" name="end" required style="padding:7px; border-radius:8px; border:1px solid var(--border-color);" />
+                </div>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; padding-bottom:8px;">
+                    <input type="checkbox" name="everyDay" value="true" /> Every day
+                </label>
+                <button type="submit"
+                        style="padding:9px 16px; border:none; border-radius:8px; background:var(--primary); color:#fff; font-weight:700; cursor:pointer;">
+                    Add Slot
+                </button>
+            </form>
+
             <table class="t">
                 <thead>
-                    <tr><th>Day</th><th>Time</th><th>Available</th></tr>
+                    <tr><th>Day</th><th>Time</th><th>Available</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var s in Model.Schedule)
@@ -414,11 +437,22 @@
                             <td>@s.Day</td>
                             <td>@s.Time</td>
                             <td>@(s.IsAvailable ? "Yes" : "No")</td>
+                            <td>
+                                <form asp-action="DeleteSlot" asp-controller="DoctorPortal" method="post"
+                                      onsubmit="return confirm('Delete this slot?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@s.Id" />
+                                    <button type="submit"
+                                            style="border:none; background:transparent; color:var(--primary); font-weight:700; cursor:pointer;">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                     }
                     @if (!Model.Schedule.Any())
                     {
-                        <tr><td colspan="3" class="empty-row">No schedule yet</td></tr>
+                        <tr><td colspan="4" class="empty-row">No schedule yet</td></tr>
                     }
                 </tbody>
             </table>
@@ -428,8 +462,7 @@
     <script>
         function toggleMenu(e) {
             e.stopPropagation();
-            var d = document.getElementById("profileDropdown");
-            if (d) d.classList.toggle("open");
+            document.getElementById("profileDropdown").classList.toggle("open");
         }
         document.addEventListener("click", function () {
             var d = document.getElementById("profileDropdown");
