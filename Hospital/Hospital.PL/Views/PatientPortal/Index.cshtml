@@ -15,7 +15,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Hospital HMS</title>
     <style>
-        /* Hospital HMS Palette */
         :root {
             --bg-page: #f4f7f9;
             --bg-surface: #ffffff;
@@ -377,7 +376,7 @@
             font-weight: 600;
         }
 
-        /* Profile Modal (View & Edit separated) */
+        /* Profile Modal */
         .modal-backdrop {
             display: none;
             position: fixed;
@@ -528,7 +527,6 @@
 </head>
 <body>
     <div class="portal-wrapper">
-        <!-- Topbar -->
         <header class="topbar">
             <a href="/PatientPortal/Index" class="brand">
                 <span class="brand-badge">H</span>
@@ -541,7 +539,7 @@
 
             <div class="top-actions">
                 <div class="profile-dropdown" id="profileDropdown">
-                    <button type="button" class="user-pill-btn" onclick="toggleProfileMenu(event)">
+                    <button type="button" class="user-pill-btn" onclick="toggleProfileMenu(null)">
                         <span class="user-dot"></span>
                         <span>@userName</span>
                         <span>&#9662;</span>
@@ -580,7 +578,6 @@
             <div class="alert-banner alert-error">@TempData["ErrorMessage"]</div>
         }
 
-        <!-- Colored Hero Banner -->
         <section class="hero-banner">
             <div>
                 <span class="hero-tag">Hospital HMS</span>
@@ -600,7 +597,6 @@
             </div>
         </section>
 
-        <!-- Doctors Section -->
         <div class="section-title">
             <h2>Hospital HMS — Available Doctors &amp; Appointments</h2>
         </div>
@@ -623,9 +619,7 @@
                         initials = "DR";
                     }
 
-                    var availableSlots = doc.DoctorSchedules?
-                        .Where(s => s.IsAvailable == Hospital.DAL.Enum.IsActive.Active)
-                        .ToList() ?? new List<DoctorSchedule>();
+                    var availableSlots = doc.DoctorSchedules?.ToList() ?? new List<DoctorSchedule>();
 
                     <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">
                         <div class="doc-top">
@@ -668,8 +662,8 @@
         </div>
     </div>
 
-    <!-- View Profile Modal (Display Only) -->
-    <div class="modal-backdrop" id="viewProfileModal" onclick="backdropClose(event, 'viewProfileModal')">
+    <!-- View Profile Modal -->
+    <div class="modal-backdrop" id="viewProfileModal" onclick="backdropClose(null, 'viewProfileModal')">
         <div class="profile-modal">
             <div class="modal-head">
                 <h3>Hospital HMS — Patient Medical Profile</h3>
@@ -711,8 +705,8 @@
         </div>
     </div>
 
-    <!-- Edit Profile Modal (Edit Only) -->
-    <div class="modal-backdrop" id="editProfileModal" onclick="backdropClose(event, 'editProfileModal')">
+    <!-- Edit Profile Modal -->
+    <div class="modal-backdrop" id="editProfileModal" onclick="backdropClose(null, 'editProfileModal')">
         <div class="profile-modal">
             <div class="modal-head">
                 <h3>Hospital HMS — Edit Medical Profile</h3>
@@ -771,47 +765,71 @@
 
     <script>
         function filterDoctors() {
-            const q = document.getElementById("doctorSearch").value.toLowerCase().trim();
-            document.querySelectorAll(".doctor-card").forEach(card => {
-                const hay = card.getAttribute("data-search") || "";
+            const searchEl = document.getElementById("doctorSearch");
+            const q = searchEl instanceof HTMLInputElement ? searchEl.value.toLowerCase().trim() : "";
+
+            document.querySelectorAll(".doctor-card").forEach((card) => {
+                if (!(card instanceof HTMLElement)) return;
+                const hay = (card.getAttribute("data-search") || "").toLowerCase();
                 card.style.display = hay.includes(q) ? "" : "none";
             });
         }
 
-        function toggleProfileMenu(e) {
-            e.stopPropagation();
-            document.getElementById("profileDropdown").classList.toggle("open");
+        function toggleProfileMenu(e: Event | null) {
+            if (e && typeof e.stopPropagation === "function") {
+                e.stopPropagation();
+            }
+            const dropdown = document.getElementById("profileDropdown");
+            if (dropdown) {
+                dropdown.classList.toggle("open");
+            }
         }
 
         function openViewProfileModal() {
-            document.getElementById("profileDropdown").classList.remove("open");
-            document.getElementById("viewProfileModal").classList.add("open");
+            const dropdown = document.getElementById("profileDropdown");
+            const modal = document.getElementById("viewProfileModal");
+            if (dropdown) dropdown.classList.remove("open");
+            if (modal) modal.classList.add("open");
         }
 
         function openEditProfileModal() {
-            document.getElementById("profileDropdown").classList.remove("open");
-            document.getElementById("editProfileModal").classList.add("open");
+            const dropdown = document.getElementById("profileDropdown");
+            const modal = document.getElementById("editProfileModal");
+            if (dropdown) dropdown.classList.remove("open");
+            if (modal) modal.classList.add("open");
         }
 
-        function closeModal(modalId) {
-            document.getElementById(modalId)?.classList.remove("open");
+        function closeModal(modalId: string) {
+            if (!modalId) return;
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove("open");
+            }
         }
 
-        function backdropClose(e, modalId) {
-            if (e.target.id === modalId) {
+        function backdropClose(e: Event | null, modalId: string) {
+            const target = e?.target;
+            if (target instanceof HTMLElement && target.id === modalId) {
                 closeModal(modalId);
             }
         }
 
         document.addEventListener("click", () => {
-            document.getElementById("profileDropdown")?.classList.remove("open");
+            const dropdown = document.getElementById("profileDropdown");
+            if (dropdown) {
+                dropdown.classList.remove("open");
+            }
         });
 
-        const savedBlood = document.getElementById("bloodTypeSelect")?.dataset.selected;
-        if (savedBlood) document.getElementById("bloodTypeSelect").value = savedBlood;
+        const bloodSelect = document.getElementById("bloodTypeSelect");
+        if (bloodSelect instanceof HTMLSelectElement && bloodSelect.dataset.selected) {
+            bloodSelect.value = bloodSelect.dataset.selected;
+        }
 
-        const savedGender = document.getElementById("genderSelect")?.dataset.selected;
-        if (savedGender) document.getElementById("genderSelect").value = savedGender;
+        const genderSelect = document.getElementById("genderSelect");
+        if (genderSelect instanceof HTMLSelectElement && genderSelect.dataset.selected) {
+            genderSelect.value = genderSelect.dataset.selected;
+        }
     </script>
 </body>
 </html>
