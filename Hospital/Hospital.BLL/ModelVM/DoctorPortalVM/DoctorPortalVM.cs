@@ -29,6 +29,7 @@
 
     public class ScheduleRow
     {
+        public string Id { get; set; } = "";
         public string Day { get; set; } = "";
         public string Time { get; set; } = "";
         public bool IsAvailable { get; set; }

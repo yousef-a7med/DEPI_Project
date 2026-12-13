@@ -189,7 +189,16 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            var targetDay = (System.DayOfWeek)(int)schedule.DayOfWeek;
+            var targetDay = schedule.DayOfWeek switch
+            {
+                DaysOfWeek.Saturday => System.DayOfWeek.Saturday,
+                DaysOfWeek.Sunday => System.DayOfWeek.Sunday,
+                DaysOfWeek.Monday => System.DayOfWeek.Monday,
+                DaysOfWeek.Tuesday => System.DayOfWeek.Tuesday,
+                DaysOfWeek.Wednesday => System.DayOfWeek.Wednesday,
+                DaysOfWeek.Thursday => System.DayOfWeek.Thursday,
+                _ => System.DayOfWeek.Friday
+            };
             var today = DateTime.Today;
             var daysAhead = ((int)targetDay - (int)today.DayOfWeek + 7) % 7;
             var appointmentDate = today.AddDays(daysAhead);

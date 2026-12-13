@@ -4,7 +4,6 @@ using Hospital.PL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
 namespace Hospital.PL.Controllers
 {
     [Authorize(Roles = "Doctor")]
@@ -29,12 +28,13 @@ namespace Hospital.PL.Controllers
                 .FirstOrDefaultAsync(d => d.UserID == userId);
 
             if (doctor is null)
-                return NotFound("No doctor profile linked to your account was found.");
+                return NotFound("No doctor profile linked to your account was found:(");
 
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
             var monthStart = new DateTime(today.Year, today.Month, 1);
             var mine = _context.Appointments.Where(a => a.DoctorId == doctor.DoctorId);
+
             var todayList = await mine
                 .Where(a => a.AppointmentDate >= today && a.AppointmentDate < tomorrow)
                 .OrderBy(a => a.StartTime)
@@ -80,6 +80,7 @@ namespace Hospital.PL.Controllers
                     .OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime)
                     .Select(s => new ScheduleRow
                     {
+                        Id = s.DoctorScheduleId,
                         Day = s.DayOfWeek.ToString(),
                         Time = $"{s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm}",
                         IsAvailable = s.IsAvailable == IsActive.Active
@@ -87,6 +88,75 @@ namespace Hospital.PL.Controllers
             };
 
             return View(vm);
+        }
+
+      
+        private async Task<Doctor?> GetCurrentDoctorAsync()
+        {
+            var userId = _userManager.GetUserId(User);
+            return await _context.Doctors.FirstOrDefaultAsync(d => d.UserID == userId);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddSlot(DaysOfWeek day, TimeOnly start, TimeOnly end)
+        {
+            var doctor = await GetCurrentDoctorAsync();
+            if (doctor is null)
+                return NotFound("No doctor profile linked to your account was found.");
+
+            if (end <= start)
+            {
+                TempData["ErrorMessage"] = "End time must be after start time";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var overlap = await _context.DoctorSchedule.AnyAsync(s =>
+                s.DoctorId == doctor.DoctorId &&
+                s.DayOfWeek == day &&
+                s.StartTime < end &&
+                start < s.EndTime);
+
+            if (overlap)
+            {
+                TempData["ErrorMessage"] = "This slot overlaps with an existing slot";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var slot = new DoctorSchedule(day, start, end)
+            {
+                DoctorScheduleId = Guid.NewGuid().ToString(),
+                DoctorId = doctor.DoctorId,
+                IsAvailable = IsActive.Active
+            };
+            _context.DoctorSchedule.Add(slot);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Slot added";
+            return RedirectToAction(nameof(Index));
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteSlot(string id)
+        {
+            var doctor = await GetCurrentDoctorAsync();
+            if (doctor is null)
+                return NotFound("No doctor profile linked to your account was found:(");
+
+            var slot = await _context.DoctorSchedule
+                .FirstOrDefaultAsync(s => s.DoctorScheduleId == id && s.DoctorId == doctor.DoctorId);
+
+            if (slot is null)
+            {
+                TempData["ErrorMessage"] = "Slot not found";
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.DoctorSchedule.Remove(slot);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Slot deleted";
+            return RedirectToAction(nameof(Index));
         }
     }
 }

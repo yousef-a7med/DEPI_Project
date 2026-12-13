@@ -1,4 +1,4 @@
-﻿@* @using Hospital.DAL.Entities
+﻿@using Hospital.DAL.Entities
 @model IEnumerable<Doctor>
 @{
     Layout = null;
@@ -624,7 +624,7 @@
                     }
 
                     var availableSlots = doc.DoctorSchedules?
-                        .Where(s => s.IsAvailable)
+                        .Where(s => s.IsAvailable == Hospital.DAL.Enum.IsActive.Active)
                         .ToList() ?? new List<DoctorSchedule>();
 
                     <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">
@@ -814,4 +814,4 @@
         if (savedGender) document.getElementById("genderSelect").value = savedGender;
     </script>
 </body>
-</html> *@
+</html>
