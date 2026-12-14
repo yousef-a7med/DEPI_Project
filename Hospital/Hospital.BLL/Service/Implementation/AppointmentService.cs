@@ -110,7 +110,7 @@ namespace Hospital.BLL.Service.Implementation
             {
                 var result = appointmentRepo.GetAll(a => true);
 
-                if (!result.Item1)
+                if (result.Item1)
                     return (false, result.Item2 ?? "No appointments found", new List<GetAllAppointmentVM>());
 
                 var getAllAppointmentVm = result.Item3?
