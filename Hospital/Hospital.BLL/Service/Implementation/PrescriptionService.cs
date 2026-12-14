@@ -128,7 +128,8 @@ namespace Hospital.BLL.Service.Implementation
                         IssuedDate = p.IssuedDate,
                         Status = p.Status,
                         Instructions = p.Instructions,
-                        PatientId = p.PatientId
+                        PatientId = p.PatientId,
+                        MedicalRecordId = p.MedicalRecordId,
                     })
                     .ToList();
 

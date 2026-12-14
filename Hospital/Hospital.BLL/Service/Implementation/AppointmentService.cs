@@ -58,7 +58,7 @@ namespace Hospital.BLL.Service.Implementation
 
                 var deletedAppointmentVm = new AppointmentVM
                 {
-                  AppointmentId = result.Item3.AppointmentId,
+                    AppointmentId = result.Item3.AppointmentId,
                     AppointmentDate = result.Item3.AppointmentDate,
                     DoctorId = result.Item3.DoctorId,
                     PatientId = result.Item3.PatientId
@@ -110,7 +110,7 @@ namespace Hospital.BLL.Service.Implementation
             {
                 var result = appointmentRepo.GetAll(a => true);
 
-                if (result.Item1)
+                if (!result.Item1)
                     return (false, result.Item2 ?? "No appointments found", new List<GetAllAppointmentVM>());
 
                 var getAllAppointmentVm = result.Item3?
@@ -171,14 +171,6 @@ namespace Hospital.BLL.Service.Implementation
                 return (false, ex.Message, new AppointmentVM());
             }
         }
-        (bool, string?, AppointmentVM?) IAppointmentService.Delete(string AppointmentID)
-        {
-            throw new NotImplementedException();
-        }
-
-        (bool, string?, List<GetAllAppointmentVM>?) IAppointmentService.GetAll()
-        {
-            throw new NotImplementedException();
-        }
     }
 }
+      

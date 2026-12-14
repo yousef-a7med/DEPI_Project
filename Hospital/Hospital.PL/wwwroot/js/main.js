@@ -13,6 +13,7 @@ const CONFIG = {
 const HOME = {
     Admin: "/Dashboard",
     Patient: "/Appointments",
+    Nurse: "/NurseDashboard/Index",
 };
 
 const NAV = [
