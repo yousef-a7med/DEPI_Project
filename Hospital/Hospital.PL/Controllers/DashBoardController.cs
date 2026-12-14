@@ -13,14 +13,18 @@ namespace Hospital.PL.Controllers
         private readonly IPrescriptionService _prescriptionService;
         private readonly INurseService _nurseService;
         private readonly UserManager<User> _userManager;
+        private readonly IAppointmentService _appointmentService;
+        private readonly IMedicalRecordService _medicalRecordService;
 
         public DashBoardController(IPatientService patientService, IPrescriptionService prescriptionService,
-    INurseService nurseService, UserManager<User> userManager)
+    INurseService nurseService, UserManager<User> userManager, IAppointmentService appointmentService, IMedicalRecordService medicalRecordService)
         {
             _patientService = patientService;
             _prescriptionService = prescriptionService;
             _nurseService = nurseService;
             _userManager = userManager;
+            _appointmentService = appointmentService;
+            _medicalRecordService = medicalRecordService;
         }
 
         private async Task SetUserViewData()
@@ -62,6 +66,12 @@ namespace Hospital.PL.Controllers
             var totalNurses = nursesResult.Item3?.Count ?? 0;
             var prescriptionsResult = _prescriptionService.GetAll();
             var totalPrescriptions = prescriptionsResult.Item3?.Count ?? 0;
+            var appointmentsResult = _appointmentService.GetAll();
+            var totalAppointments = appointmentsResult.Item3?.Count ?? 0;
+            var medicalRecordsResult = _medicalRecordService.GetAll();
+            var totalMedicalRecords = medicalRecordsResult.Item3?.Count ?? 0;
+
+
 
             return Json(new
             {
