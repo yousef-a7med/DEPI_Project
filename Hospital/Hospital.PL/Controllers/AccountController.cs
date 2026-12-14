@@ -190,6 +190,11 @@ namespace Hospital.PL.Controllers
                             return Redirect("/DoctorPortal/Index");
                         }
 
+                        if (roles.Contains("Nurse"))
+                        {
+                            return Redirect("/NurseDashboard/Index");
+                        }
+
                         return Redirect("/PatientPortal/Index");
 
                     }

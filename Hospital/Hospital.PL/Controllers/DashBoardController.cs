@@ -10,11 +10,16 @@ namespace Hospital.PL.Controllers
     public class DashBoardController : Controller
     {
         private readonly IPatientService _patientService;
+        private readonly IPrescriptionService _prescriptionService;
+        private readonly INurseService _nurseService;
         private readonly UserManager<User> _userManager;
 
-        public DashBoardController(IPatientService patientService, UserManager<User> userManager)
+        public DashBoardController(IPatientService patientService, IPrescriptionService prescriptionService,
+    INurseService nurseService, UserManager<User> userManager)
         {
             _patientService = patientService;
+            _prescriptionService = prescriptionService;
+            _nurseService = nurseService;
             _userManager = userManager;
         }
 
@@ -53,10 +58,16 @@ namespace Hospital.PL.Controllers
         {
             var patientsResult = _patientService.GetAll();
             var totalPatients = patientsResult.Item3?.Count ?? 0;
+            var nursesResult = _nurseService.GetAll();
+            var totalNurses = nursesResult.Item3?.Count ?? 0;
+            var prescriptionsResult = _prescriptionService.GetAll();
+            var totalPrescriptions = prescriptionsResult.Item3?.Count ?? 0;
 
             return Json(new
             {
                 totalPatients = totalPatients,
+                totalNurses = totalNurses,
+                totalPrescriptions = totalPrescriptions,
                 todaysAppointments = 0,
                 activeDoctors = 0,
                 revenueThisMonth = 0

@@ -1,0 +1,31 @@
+﻿@{
+    ViewData["Title"] = "Nurse Dashboard";
+    var nurseName = ViewData["FullName"]?.ToString() ?? "Nurse";
+    var totalNurses = ViewData["TotalNurses"] ?? 0;
+    var totalPrescriptions = ViewData["TotalPrescriptions"] ?? 0;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Welcome, <span>@nurseName</span></h1>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat s-blue">
+        <strong>@totalNurses</strong>
+        <span>Total nurses</span>
+    </div>
+    <div class="stat s-green">
+        <strong>@totalPrescriptions</strong>
+        <span>Prescriptions</span>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <h2>Quick Actions</h2>
+    <div class="d-flex gap-2" style="margin-top: 12px;">
+        <a asp-controller="Prescription" asp-action="GetAll" class="btn btn-primary">View Prescriptions</a>
+        <a asp-controller="Nurse" asp-action="GetAll" class="btn btn-secondary">View Nurses</a>
+    </div>
+</div>
