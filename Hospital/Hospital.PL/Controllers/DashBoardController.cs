@@ -9,6 +9,9 @@ namespace Hospital.PL.Controllers
     [Authorize(Roles = "Admin")]
     public class DashBoardController : Controller
     {
+        private const int LowStockThreshold = 50;
+        private readonly IMedicationService _medicationService;
+        private readonly IPrescriptionItemService _prescriptionItemService;
         private readonly IPatientService _patientService;
         private readonly IPrescriptionService _prescriptionService;
         private readonly INurseService _nurseService;
@@ -16,9 +19,11 @@ namespace Hospital.PL.Controllers
         private readonly IAppointmentService _appointmentService;
         private readonly IMedicalRecordService _medicalRecordService;
 
-        public DashBoardController(IPatientService patientService, IPrescriptionService prescriptionService,
+        public DashBoardController(IPatientService patientService, IPrescriptionService prescriptionService, IMedicationService medicationService, IPrescriptionItemService prescriptionItemService,
     INurseService nurseService, UserManager<User> userManager, IAppointmentService appointmentService, IMedicalRecordService medicalRecordService)
         {
+            _medicationService = medicationService;
+            _prescriptionItemService = prescriptionItemService;
             _patientService = patientService;
             _prescriptionService = prescriptionService;
             _nurseService = nurseService;
@@ -60,6 +65,9 @@ namespace Hospital.PL.Controllers
         [HttpGet("/dashboard/stats")]
         public IActionResult GetStats()
         {
+            var medications = _medicationService.GetAll().Item3 ?? new();
+            var prescriptionItems = _prescriptionItemService.GetAll().Item3 ?? new();
+            var today = DateTime.Today;
             var patientsResult = _patientService.GetAll();
             var totalPatients = patientsResult.Item3?.Count ?? 0;
             var nursesResult = _nurseService.GetAll();
@@ -80,7 +88,11 @@ namespace Hospital.PL.Controllers
                 totalPrescriptions = totalPrescriptions,
                 todaysAppointments = 0,
                 activeDoctors = 0,
-                revenueThisMonth = 0
+                revenueThisMonth = 0,
+                totalMedications = medications.Count,
+                lowStockMedications = medications.Count(m => m.StockQuantity <= LowStockThreshold),
+                expiredMedications = medications.Count(m => m.ExpiryDate.HasValue && m.ExpiryDate.Value.Date <= today),
+                totalPrescriptionItems = prescriptionItems.Count
             });
         }
 
