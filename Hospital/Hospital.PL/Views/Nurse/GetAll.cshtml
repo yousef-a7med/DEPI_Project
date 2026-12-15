@@ -3,55 +3,106 @@
 
 @{
     ViewData["Title"] = "Nurses";
+    ViewData["Page"] = "nurses";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Nurses</h2>
-    <a asp-action="Create" class="btn btn-primary">Add Nurse</a>
-</div>
+<main data-page="nurses">
+    <div class="page-head">
+        <div>
+            <h1>Nurses</h1>
+            <p class="muted">Manage nurses, shifts, departments and license numbers.</p>
+        </div>
 
-@if (ViewBag.MessageError != null)
-{
-    <div class="alert alert-danger">@ViewBag.MessageError</div>
-}
+        <a asp-controller="Nurse" asp-action="Create" class="btn btn-primary">
+            + Add Nurse
+        </a>
+    </div>
 
-<table class="table table-striped table-bordered">
-    <thead>
-        <tr>
-            <th>#</th>
-            <th>Shift</th>
-            <th>Department</th>
-            <th>License Number</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Model != null && Model.Any())
+    <section class="card">
+        @if (ViewBag.MessageError != null && ViewBag.MessageError.ToString() != "There is no Data :(")
         {
-            var index = 1;
-            foreach (var item in Model)
-            {
-                <tr>
-                    <td>@index</td>
-                    <td>@item.Shift</td>
-                    <td>@item.Department</td>
-                    <td>@item.LicenseNumber</td>
-                    <td>
-                        <a asp-action="Edit" asp-route-id="@item.NurseId" class="btn btn-sm btn-warning">Edit</a>
-                        <form asp-action="Delete" asp-route-id="@item.NurseId" method="post" class="d-inline" onsubmit="return confirm('Delete this nurse?');">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                        </form>
-                    </td>
-                </tr>
-                index++;
+            <p class="text-danger">@ViewBag.MessageError</p>
+        }
+
+        <div class="toolbar">
+            <input type="search" id="searchNurse" placeholder="Search by department or license" aria-label="Search nurses" />
+            <input type="search" id="searchShift" placeholder="Filter by shift" aria-label="Filter by shift" />
+        </div>
+
+        <div class="table-wrap">
+            <table id="nursesTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Shift</th>
+                        <th>Department</th>
+                        <th>License Number</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        var index = 1;
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@index</td>
+                                <td class="nurse-shift">@item.Shift</td>
+                                <td class="nurse-dept">@item.Department</td>
+                                <td class="nurse-license">@item.LicenseNumber</td>
+                                <td>
+                                    <div class="dialog-actions">
+                                        <a asp-action="Edit" asp-route-id="@item.NurseId" class="btn btn-primary">Edit</a>
+                                        <form asp-action="Delete" asp-route-id="@item.NurseId" method="post" onsubmit="return confirm('Are you sure you want to delete this nurse?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-ghost">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5">No nurses found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        (function () {
+            var searchInput = document.getElementById("searchNurse");
+            var shiftInput = document.getElementById("searchShift");
+            var rows = document.querySelectorAll("#nursesTable tbody tr");
+
+            function filterNurses() {
+                var q = (searchInput instanceof HTMLInputElement ? searchInput.value : "").toLowerCase();
+                var s = (shiftInput instanceof HTMLInputElement ? shiftInput.value : "").toLowerCase();
+
+                rows.forEach(function (row) {
+                    if (!(row instanceof HTMLTableRowElement)) return;
+                    var deptEl = row.querySelector(".nurse-dept");
+                    var licEl = row.querySelector(".nurse-license");
+                    var shiftEl = row.querySelector(".nurse-shift");
+                    if (!deptEl && !shiftEl) return;
+
+                    var text = ((deptEl ? deptEl.textContent : "") + " " + (licEl ? licEl.textContent : "")).toLowerCase();
+                    var shift = (shiftEl ? shiftEl.textContent : "").toLowerCase();
+
+                    row.style.display = (text.includes(q) && shift.includes(s)) ? "" : "none";
+                });
             }
-        }
-        else
-        {
-            <tr>
-                <td colspan="5" class="text-center">No nurses found.</td>
-            </tr>
-        }
-    </tbody>
-</table>
+
+            if (searchInput) searchInput.addEventListener("input", filterNurses);
+            if (shiftInput) shiftInput.addEventListener("input", filterNurses);
+        })();
+    </script>
+}

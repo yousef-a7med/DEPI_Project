@@ -113,27 +113,33 @@ namespace Hospital.BLL.Service.Implementation
             }
         }
 
-        (bool, string?, List<GetAllPrescriptionVM>?) IPrescriptionService.GetAll()
+        public (bool, string?, List<GetAllPrescriptionVM>?) GetAll()
         {
             try
             {
                 var result = prescriptionRepo.GetAll(p => true);
-                if (result.Item1)
-                    return (false, result.Item2 ?? "No prescriptions found", new List<GetAllPrescriptionVM>());
 
-                var getAllPrescriptionVm = result.Item3
-                    .Select(p => new GetAllPrescriptionVM
+                if (result.Item1 || result.Item3 == null)
+                {
+                    return (
+                        false,
+                        result.Item2 ?? "No prescriptions found",
+                        new List<GetAllPrescriptionVM>()
+                    );
+                }
+
+                var prescriptions = result.Item3.Select(p =>
+                    new GetAllPrescriptionVM
                     {
                         PrescriptionId = p.PrescriptionId,
                         IssuedDate = p.IssuedDate,
                         Status = p.Status,
                         Instructions = p.Instructions,
                         PatientId = p.PatientId,
-                        MedicalRecordId = p.MedicalRecordId,
-                    })
-                    .ToList();
+                        MedicalRecordId = p.MedicalRecordId
+                    }).ToList();
 
-                return (true, null, getAllPrescriptionVm);
+                return (true, null, prescriptions);
             }
             catch (Exception ex)
             {
