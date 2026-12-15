@@ -15,6 +15,7 @@
 
         public List<AppointmentRow> Today { get; set; } = new();
         public List<AppointmentRow> Upcoming { get; set; } = new();
+        public List<AppointmentRow> Overdue { get; set; } = new();
         public List<ScheduleRow> Schedule { get; set; } = new();
     }
 
