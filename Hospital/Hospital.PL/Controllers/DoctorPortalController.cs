@@ -1,6 +1,4 @@
 ﻿using Hospital.DAL.DataBase;
-using Hospital.DAL.Entities;
-using Hospital.DAL.Enum;
 using Hospital.PL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -48,8 +46,14 @@ namespace Hospital.PL.Controllers
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.StartTime)
                 .Take(5)
                 .ToListAsync();
+            var overdueList = await mine
+                .Where(a => a.AppointmentDate < today && a.Status == "Pending")
+                .OrderByDescending(a => a.AppointmentDate).ThenBy(a => a.StartTime)
+                .Take(10)
+                .ToListAsync();
 
-            var patientIds = todayList.Concat(upcomingList).Select(a => a.PatientId).Distinct().ToList();
+            var patientIds = todayList.Concat(upcomingList).Concat(overdueList)
+                .Select(a => a.PatientId).Distinct().ToList();
             var patientNames = await _context.Patients
                 .Where(p => patientIds.Contains(p.ID))
                 .ToDictionaryAsync(p => p.ID, p => p.UserName ?? "Patient");
@@ -79,6 +83,7 @@ namespace Hospital.PL.Controllers
 
                 Today = todayList.Select(ToRow).ToList(),
                 Upcoming = upcomingList.Select(ToRow).ToList(),
+                Overdue = overdueList.Select(ToRow).ToList(),
                 Schedule = doctor.DoctorSchedules
                     .OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime)
                     .Select(s => new ScheduleRow
@@ -86,12 +91,13 @@ namespace Hospital.PL.Controllers
                         Id = s.DoctorScheduleId,
                         Day = s.DayOfWeek.ToString(),
                         Time = $"{s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm}",
-                        IsAvailable = s.IsAvailable 
+                        IsAvailable = s.IsAvailable
                     }).ToList()
             };
 
             return View(vm);
         }
+
         private async Task<(Appointment? appt, string? error)> LoadVisitAppointmentAsync(int id)
         {
             var doctor = await GetCurrentDoctorAsync();
@@ -196,7 +202,7 @@ namespace Hospital.PL.Controllers
                 record.Prescriptions.Add(new Prescription
                 {
                     IssuedDate = DateTime.Now,
-                    Status = "Pending",                   
+                    Status = "Pending",                     
                     Instructions = model.Instructions?.Trim(),
                     PatientId = appt.PatientId,
                     PrescriptionItems = model.Items.Select(i => new PrescriptionItem
@@ -211,6 +217,7 @@ namespace Hospital.PL.Controllers
 
             _context.Set<MedicalRecord>().Add(record);
             appt.Status = "Completed";
+
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = model.Items.Any()
@@ -218,11 +225,45 @@ namespace Hospital.PL.Controllers
                 : "Visit completed. Medical record saved.";
             return RedirectToAction(nameof(Index));
         }
+
+     
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelAppointment(int id)
+        {
+            var doctor = await GetCurrentDoctorAsync();
+            if (doctor is null)
+                return NotFound("No doctor profile linked to your account was found.");
+
+       
+            var appt = await _context.Appointments
+                .FirstOrDefaultAsync(a => a.AppointmentId == id && a.DoctorId == doctor.DoctorId);
+
+            if (appt is null)
+            {
+                TempData["ErrorMessage"] = "Appointment not found.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (appt.Status != "Pending")
+            {
+                TempData["ErrorMessage"] = "Only pending appointments can be cancelled.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            appt.Status = "Cancelled";
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Appointment cancelled.";
+            return RedirectToAction(nameof(Index));
+        }
+
         private async Task<Doctor?> GetCurrentDoctorAsync()
         {
             var userId = _userManager.GetUserId(User);
             return await _context.Doctors.FirstOrDefaultAsync(d => d.UserID == userId);
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddSlot(DaysOfWeek day, TimeOnly start, TimeOnly end, bool everyDay)
@@ -236,6 +277,7 @@ namespace Hospital.PL.Controllers
                 TempData["ErrorMessage"] = "End time must be after start time.";
                 return RedirectToAction(nameof(Index));
             }
+
             var days = everyDay
                 ? System.Enum.GetValues<DaysOfWeek>().ToList()
                 : new List<DaysOfWeek> { day };
@@ -244,6 +286,7 @@ namespace Hospital.PL.Controllers
 
             foreach (var d in days)
             {
+                
                 var overlap = await _context.DoctorSchedule.AnyAsync(s =>
                     s.DoctorId == doctor.DoctorId &&
                     s.DayOfWeek == d &&
@@ -277,6 +320,7 @@ namespace Hospital.PL.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteSlot(string id)
@@ -284,6 +328,7 @@ namespace Hospital.PL.Controllers
             var doctor = await GetCurrentDoctorAsync();
             if (doctor is null)
                 return NotFound("No doctor profile linked to your account was found.");
+
             var slot = await _context.DoctorSchedule
                 .FirstOrDefaultAsync(s => s.DoctorScheduleId == id && s.DoctorId == doctor.DoctorId);
 
