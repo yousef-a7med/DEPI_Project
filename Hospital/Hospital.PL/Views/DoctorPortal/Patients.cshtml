@@ -1,0 +1,79 @@
+﻿@model Hospital.PL.Models.PatientsListVM
+@{
+    Layout = null;
+    ViewData["Title"] = "My Patients";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hospital HMS</title>
+    <partial name="_DoctorStyles" />
+</head>
+<body>
+    <div class="wrap">
+        <a class="back" href="/DoctorPortal/Index">&larr; Back to dashboard</a>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-error">@TempData["ErrorMessage"]</div>
+        }
+
+        <div class="hero">
+            <h1>My Patients</h1>
+            <p>@Model.Patients.Count patient(s) with appointments at your clinic</p>
+        </div>
+
+        <div class="card">
+            <input type="text" id="q" class="search" placeholder="Search by name or email..." onkeyup="filterRows()" />
+
+            <table class="t">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Email</th>
+                        <th>Appointments</th>
+                        <th>Completed</th>
+                        <th>Last appointment</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="rows">
+                    @foreach (var p in Model.Patients)
+                    {
+                        <tr data-search="@($"{p.Name} {p.Email}".ToLower())">
+                            <td>@p.Name</td>
+                            <td>@p.Email</td>
+                            <td>@p.TotalAppointments</td>
+                            <td><span class="badge">@p.CompletedVisits</span></td>
+                            <td>@p.LastAppointment</td>
+                            <td><a class="btn-link" href="/DoctorPortal/PatientHistory?id=@p.Id">View records</a></td>
+                        </tr>
+                    }
+                    @if (!Model.Patients.Any())
+                    {
+                        <tr><td colspan="6" class="empty">No patients yet</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function filterRows() {
+            var input = document.getElementById("q");
+            var term = input.value.toLowerCase().trim();
+            var rows = document.querySelectorAll("#rows tr[data-search]");
+            rows.forEach(function (tr) {
+                var hay = tr.getAttribute("data-search") || "";
+                tr.style.display = hay.indexOf(term) !== -1 ? "" : "none";
+            });
+        }
+    </script>
+</body>
+</html>

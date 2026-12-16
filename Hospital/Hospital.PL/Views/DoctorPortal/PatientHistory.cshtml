@@ -1,0 +1,80 @@
+﻿@model Hospital.PL.Models.PatientHistoryVM
+@{
+    Layout = null;
+    ViewData["Title"] = "Patient Records";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hospital HMS</title>
+    <partial name="_DoctorStyles" />
+</head>
+<body>
+    <div class="wrap">
+        <a class="back" href="/DoctorPortal/Patients">&larr; Back to my patients</a>
+
+        <div class="hero">
+            <h1>@Model.Name</h1>
+            <p>@Model.Email</p>
+        </div>
+        <div class="card">
+            <h2>Medical info</h2>
+            <div class="info-grid">
+                <div class="info"><small>Gender</small><strong>@(string.IsNullOrWhiteSpace(Model.Gender) ? "Not set" : Model.Gender)</strong></div>
+                <div class="info"><small>Blood type</small><strong>@(string.IsNullOrWhiteSpace(Model.BloodType) ? "Not set" : Model.BloodType)</strong></div>
+                <div class="info"><small>Birth date</small><strong>@(string.IsNullOrWhiteSpace(Model.BirthDate) ? "Not set" : Model.BirthDate)</strong></div>
+                <div class="info"><small>Allergies</small><strong>@(string.IsNullOrWhiteSpace(Model.Allergies) ? "None" : Model.Allergies)</strong></div>
+            </div>
+        </div>
+        @foreach (var r in Model.Records)
+        {
+            <div class="card">
+                <div class="rec-date">@r.Date</div>
+
+                <div class="field"><b>Symptoms</b>@(string.IsNullOrWhiteSpace(r.Symptoms) ? "-" : r.Symptoms)</div>
+                <div class="field"><b>Diagnosis</b>@(string.IsNullOrWhiteSpace(r.Diagnosis) ? "-" : r.Diagnosis)</div>
+                <div class="field"><b>Treatment plan</b>@(string.IsNullOrWhiteSpace(r.TreatmentPlan) ? "-" : r.TreatmentPlan)</div>
+
+                @foreach (var rx in r.Prescriptions)
+                {
+                    <div class="rx">
+                        <div class="field">
+                            <b>Prescription</b>
+                            <span class="badge">@(string.IsNullOrWhiteSpace(rx.Status) ? "-" : rx.Status)</span>
+                        </div>
+
+                        <table class="t">
+                            <thead>
+                                <tr><th>Medication</th><th>Qty</th><th>Frequency</th><th>Duration</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var i in rx.Items)
+                                {
+                                    <tr>
+                                        <td>@i.Medication</td>
+                                        <td>@i.Quantity</td>
+                                        <td>@i.Frequency</td>
+                                        <td>@(string.IsNullOrWhiteSpace(i.Duration) ? "-" : i.Duration)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                        @if (!string.IsNullOrWhiteSpace(rx.Instructions))
+                        {
+                            <div class="field" style="margin-top:10px;"><b>Instructions</b>@rx.Instructions</div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (!Model.Records.Any())
+        {
+            <div class="card"><div class="empty">No medical records from you for this patient yet.</div></div>
+        }
+    </div>
+</body>
+</html>
