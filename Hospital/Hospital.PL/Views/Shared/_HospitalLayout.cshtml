@@ -6,6 +6,46 @@
     <title>@ViewData["Title"] | Hospital</title>
     <link rel="stylesheet" href="~/css/style.css" />
     <script src="~/js/main.js" defer></script>
+    <style>
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 220px;
+            height: 100vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 48px;
+            z-index: 100;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+            .sidebar-nav a.active {
+                background-color: rgba(255, 255, 255, 0.14);
+                color: #ffffff;
+                font-weight: 600;
+                border-radius: 10px;
+            }
+
+        .sidebar-footer {
+            display: flex;
+            flex-direction: column;
+            margin-top: 24px;
+            padding-bottom: 48px;
+            flex-shrink: 0;
+        }
+
+        .shell {
+            margin-left: 220px;
+            width: calc(100% - 220px);
+        }
+    </style>
 </head>
 <body data-page="@ViewData["Page"]">
     @{
@@ -18,23 +58,29 @@
             userInitials = string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
             if (string.IsNullOrEmpty(userInitials)) userInitials = "A";
         }
+
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        string ActiveClass(string controllerName) =>
+            string.Equals(currentController, controllerName, StringComparison.OrdinalIgnoreCase) ? "active" : "";
     }
     <div class="app">
         <aside class="sidebar">
             <div class="brand">
                 <span>Hospital</span> <small>HMS</small>
             </div>
-            <nav>
-                <a href="/Dashboard/Index">Dashboard</a>
-                <a href="/Patient/GetAll">Patients</a>
-                <a href="/Doctor/GetAll">Doctors</a>
-                <a href="/Nurse/GetAll">Nurses</a>
-                <a href="/Appointment/GetAll">Appointments</a>
-                <a href="/MedicalRecord/GetAll">Medical Records</a>
-                <a href="/Prescription/GetAll">Prescriptions</a>
+            <nav class="sidebar-nav">
+                <a href="/Dashboard/Index" class="@ActiveClass("Dashboard")">Dashboard</a>
+                <a href="/Patient/GetAll" class="@ActiveClass("Patient")">Patients</a>
+                <a href="/Doctor/GetAll" class="@ActiveClass("Doctor")">Doctors</a>
+                <a href="/Nurse/GetAll" class="@ActiveClass("Nurse")">Nurses</a>
+                <a href="/Appointment/GetAll" class="@ActiveClass("Appointment")">Appointments</a>
+                <a href="/MedicalRecord/GetAll" class="@ActiveClass("MedicalRecord")">Medical Records</a>
+                <a href="/Prescription/GetAll" class="@ActiveClass("Prescription")">Prescriptions</a>
+                <a href="/Medication/GetAll" class="@ActiveClass("Medication")">Medications</a>
             </nav>
-			<a href="/Medication/GetAll">Medications</a>
-            <a href="/Account/Logout" class="logout">Logout</a>
+            <div class="sidebar-footer">
+                <a href="/Account/signout" class="logout">Logout</a>
+            </div>
         </aside>
 
         <div class="shell">
