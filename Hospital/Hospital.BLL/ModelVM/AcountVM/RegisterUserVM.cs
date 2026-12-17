@@ -14,10 +14,17 @@ namespace Hospital.BLL.ModelVM.AcountVM
 
         [Required, EmailAddress]
         public string Email { get; set; }
+
+        // Patient Properties
+        public string? Allergies { get; set; }
+        public DateTime? BirthDate { get; set; }
+        public Gender? Gender { get; set; }
+        public BloodType? BloodType { get; set; }
+
         public string? Specialization { get; set; }
         public string? LicenseNumber { get; set; }
         public decimal? Price { get; set; }
-        
+
         // Nurse Properties
         public string? Shift { get; set; }
         public string? Department { get; set; }

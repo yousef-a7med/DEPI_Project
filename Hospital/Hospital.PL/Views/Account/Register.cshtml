@@ -11,6 +11,81 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Create account | MedCore HMS</title>
     <link rel="stylesheet" href="/css/style.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+            html.allow-scroll, html.allow-scroll body {
+                height: auto;
+                min-height: 100%;
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+
+        main.login {
+            min-height: 100vh;
+        }
+
+        html:not(.allow-scroll) main.login {
+            height: 100vh;
+            min-height: 100vh;
+        }
+
+        .login-form {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 24px;
+        }
+
+        .auth-form {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+            .auth-form h1 {
+                margin: 0;
+                font-size: 1.5rem;
+                line-height: 1.2;
+            }
+
+            .auth-form > div:first-child p {
+                margin: 2px 0 4px;
+            }
+
+            .auth-form > label {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                margin: 0;
+                font-size: 0.9rem;
+            }
+
+            .auth-form input,
+            .auth-form select {
+                padding: 7px 10px;
+            }
+
+            .auth-form .btn {
+                margin-top: 4px;
+                padding: 9px 14px;
+            }
+
+            .auth-form > p.muted {
+                margin: 2px 0 0;
+            }
+    </style>
 </head>
 <body>
     <main class="login">
@@ -67,7 +142,36 @@
                     <span class="text-danger" asp-validation-for="Role"></span>
                 </label>
 
-              
+                <div id="patientFields" style="display:none">
+                    <label>
+                        Allergies
+                        <input asp-for="Allergies" type="text" id="patAllergies">
+                        <span class="text-danger" asp-validation-for="Allergies"></span>
+                    </label>
+
+                    <label>
+                        Birth Date
+                        <input asp-for="BirthDate" type="date" id="patBirthDate">
+                        <span class="text-danger" asp-validation-for="BirthDate"></span>
+                    </label>
+
+                    <label>
+                        Gender
+                        <select asp-for="Gender" id="patGender" asp-items="Html.GetEnumSelectList<Gender>()">
+                            <option value="">-- Select Gender --</option>
+                        </select>
+                        <span class="text-danger" asp-validation-for="Gender"></span>
+                    </label>
+
+                    <label>
+                        Blood Type
+                        <select asp-for="BloodType" id="patBloodType" asp-items="Html.GetEnumSelectList<BloodType>()">
+                            <option value="">-- Select Blood Type --</option>
+                        </select>
+                        <span class="text-danger" asp-validation-for="BloodType"></span>
+                    </label>
+                </div>
+
                 <div id="doctorFields" style="display:none">
                     <label>
                         Specialization
@@ -126,10 +230,17 @@
     <script>
         (function () {
             var sel = document.getElementById("roleSelect");
+            var patBox = document.getElementById("patientFields");
             var docBox = document.getElementById("doctorFields");
             var nurseBox = document.getElementById("nurseFields");
-            if (!(sel instanceof HTMLSelectElement) || !docBox || !nurseBox) return;
+            if (!(sel instanceof HTMLSelectElement) || !patBox || !docBox || !nurseBox) return;
 
+            var patFields = [
+                document.getElementById("patAllergies"),
+                document.getElementById("patBirthDate"),
+                document.getElementById("patGender"),
+                document.getElementById("patBloodType")
+            ];
             var docFields = [
                 document.getElementById("docSpec"),
                 document.getElementById("docLicense"),
@@ -142,9 +253,21 @@
             ];
 
             function toggleRoleFields() {
-                if (!(sel instanceof HTMLSelectElement) || !docBox || !nurseBox) return;
+                if (!(sel instanceof HTMLSelectElement) || !patBox || !docBox || !nurseBox) return;
+                var isPatient = sel.value === "Patient";
                 var isDoctor = sel.value === "Doctor";
                 var isNurse = sel.value === "Nurse";
+
+                var hasRole = isPatient || isDoctor || isNurse;
+                document.documentElement.classList.toggle("allow-scroll", hasRole);
+
+                patBox.style.display = isPatient ? "block" : "none";
+                patFields.forEach(function (f) {
+                    if (f instanceof HTMLInputElement || f instanceof HTMLSelectElement) {
+                        f.required = isPatient;
+                        f.disabled = !isPatient;
+                    }
+                });
 
                 docBox.style.display = isDoctor ? "block" : "none";
                 docFields.forEach(function (f) {
