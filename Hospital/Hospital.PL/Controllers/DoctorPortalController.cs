@@ -13,11 +13,16 @@ namespace Hospital.PL.Controllers
     public class DoctorPortalController : Controller
     {
         private readonly UserManager<User> _userManager;
+        private readonly SignInManager<User> _signInManager;
         private readonly HospitalDbContext _context;
 
-        public DoctorPortalController(UserManager<User> userManager, HospitalDbContext context)
+        public DoctorPortalController(
+            UserManager<User> userManager,
+            SignInManager<User> signInManager,
+            HospitalDbContext context)
         {
             _userManager = userManager;
+            _signInManager = signInManager;
             _context = context;
         }
 
@@ -388,14 +393,114 @@ namespace Hospital.PL.Controllers
             return View(vm);
         }
 
-        //  الدكتور الحالي 
+        // =====================================================
+        //                    الملف الشخصي
+        // =====================================================
+
+        [HttpGet]
+        public async Task<IActionResult> Profile()
+        {
+            var userId = _userManager.GetUserId(User);
+            var doctor = await _context.Doctors
+                .Include(d => d.User)
+                .FirstOrDefaultAsync(d => d.UserID == userId);
+
+            if (doctor is null)
+                return NotFound("No doctor profile linked to your account was found.");
+
+            return View(new DoctorProfileVM
+            {
+                FullName = doctor.User?.FullName ?? "",
+                Specialization = doctor.Specialization,
+                Price = doctor.Price,
+                Email = doctor.User?.Email,
+                UserName = doctor.User?.UserName,
+                LicenseNumber = doctor.LicenseNumber
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Profile(DoctorProfileVM model)
+        {
+            var userId = _userManager.GetUserId(User);
+            var doctor = await _context.Doctors
+                .Include(d => d.User)
+                .FirstOrDefaultAsync(d => d.UserID == userId);
+
+            if (doctor is null || doctor.User is null)
+                return NotFound("No doctor profile linked to your account was found.");
+
+            // الحقول اللي للعرض بس بناخدها من الداتابيز (مش من الفورم)
+            model.Email = doctor.User.Email;
+            model.UserName = doctor.User.UserName;
+            model.LicenseNumber = doctor.LicenseNumber;
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            doctor.Specialization = model.Specialization.Trim();
+            doctor.Price = model.Price;
+            doctor.User.FullName = model.FullName.Trim();
+
+            // UserManager.UpdateAsync بيحفظ في نفس الـ DbContext، فبيحفظ بيانات الدكتور معاها
+            var result = await _userManager.UpdateAsync(doctor.User);
+            if (!result.Succeeded)
+            {
+                foreach (var e in result.Errors)
+                    ModelState.AddModelError("", e.Description);
+                return View(model);
+            }
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Profile updated.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(string currentPassword, string newPassword, string confirmPassword)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user is null)
+                return RedirectToAction("Login", "Account");
+
+            if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
+            {
+                TempData["ErrorMessage"] = "Please fill in the current and the new password.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                TempData["ErrorMessage"] = "New password and confirmation do not match.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // بيتحقق من الباسورد الحالي وبيطبّق قواعد الباسورد بتاعة الـ Identity
+            var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+            if (!result.Succeeded)
+            {
+                TempData["ErrorMessage"] = string.Join(" ", result.Errors.Select(e => e.Description));
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // عشان الدكتور ميتفصلش من الجلسة بعد تغيير الباسورد
+            await _signInManager.RefreshSignInAsync(user);
+
+            TempData["SuccessMessage"] = "Password changed successfully.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        // ---------- جلب الدكتور الحالي ----------
         private async Task<Doctor?> GetCurrentDoctorAsync()
         {
             var userId = _userManager.GetUserId(User);
             return await _context.Doctors.FirstOrDefaultAsync(d => d.UserID == userId);
         }
 
-        // ---------- إضافة فترة يوم واحد أو كل الأيام) ----------
+        // ---------- إضافة فترة (يوم واحد أو كل الأيام) ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddSlot(DaysOfWeek day, TimeOnly start, TimeOnly end, bool everyDay)

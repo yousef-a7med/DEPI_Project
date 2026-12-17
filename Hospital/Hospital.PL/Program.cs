@@ -1,13 +1,9 @@
 using Hospital.DAL.DataBase;
-using Hospital.DAL.Entities;
 using Hospital.DAL.Enum;
 using Hospital.DAL.Repo.Abstraction;
 using Hospital.DAL.Repo.Implementation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Hospital.BLL.Service.Abstraction;
-using Hospital.BLL.Service.Implementation;
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
