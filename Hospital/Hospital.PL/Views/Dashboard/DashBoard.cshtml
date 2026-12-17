@@ -19,9 +19,21 @@
     <div class="stat s-amber"><strong data-bind="totalPrescriptions" data-type="number">--</strong><span>Total prescriptions</span></div>
     <div class="stat s-purple">
         <strong data-bind="totalMedicalRecords" data-type="number">-</strong>
-        <span>Total Medical Records</span>
+        <span>Total Medical Records</span>            
     </div>
 </div>
+     <a class="stat s-blue" href="/Medication/GetAll" style="display:block;text-decoration:none;color:inherit;">
+         <strong data-bind="totalMedications" data-type="number">-</strong><span>Medications</span>
+     </a>
+     <a class="stat s-amber" href="/Medication/GetAll" style="display:block;text-decoration:none;color:inherit;">
+         <strong data-bind="lowStockMedications" data-type="number">-</strong><span>Low stock medications</span>
+     </a>
+     <a class="stat s-red" href="/Medication/GetAll" style="display:block;text-decoration:none;color:inherit;">
+         <strong data-bind="expiredMedications" data-type="number">-</strong><span>Expired medications</span>
+     </a>
+     <a class="stat s-purple" href="/Prescription/GetAll" style="display:block;text-decoration:none;color:inherit;">
+         <strong data-bind="totalPrescriptionItems" data-type="number">-</strong><span>Prescription items</span>
+ </a>
 
 <div class="grid-2">
     <section class="card">
