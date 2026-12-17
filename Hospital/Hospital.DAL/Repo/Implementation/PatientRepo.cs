@@ -1,5 +1,4 @@
-﻿
-using Hospital.DAL.Entities;
+﻿using Hospital.DAL.Entities;
 using Hospital.DAL.Repo.Abstraction;
 using System.Linq.Expressions;
 
@@ -42,6 +41,24 @@ namespace Hospital.DAL.Repo.Implementation
                 var patient = Db.Patients.FirstOrDefault(p => p.ID == PatientID);
                 if (patient is null)
                     return (false, "Patient is not Found in DB");
+
+                var prescriptions = Db.Prescriptions.Where(pr => pr.PatientId == PatientID).ToList();
+                if (prescriptions.Any())
+                {
+                    var prescriptionIds = prescriptions.Select(pr => pr.PrescriptionId).ToList();
+                    var prescriptionItems = Db.PrescriptionItems
+                        .Where(pi => pi.PrescriptionId.HasValue && prescriptionIds.Contains(pi.PrescriptionId.Value))
+                        .ToList();
+
+                    if (prescriptionItems.Any())
+                        Db.PrescriptionItems.RemoveRange(prescriptionItems);
+
+                    Db.Prescriptions.RemoveRange(prescriptions);
+                }
+
+                var appointments = Db.Appointments.Where(a => a.PatientId == PatientID).ToList();
+                if (appointments.Any())
+                    Db.Appointments.RemoveRange(appointments);
 
                 Db.Patients.Remove(patient);
                 Db.SaveChanges();

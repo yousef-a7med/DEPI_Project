@@ -1,6 +1,9 @@
 ﻿using Hospital.BLL.ModelVM.Patients;
 using Hospital.BLL.Service.Abstraction;
+using Hospital.DAL.DataBase;
+using Hospital.DAL.Entities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hospital.PL.Controllers
@@ -9,10 +12,17 @@ namespace Hospital.PL.Controllers
     public class PatientController : Controller
     {
         private readonly IPatientService ptientService;
+        private readonly HospitalDbContext _context;
+        private readonly UserManager<User> _userManager;
 
-        public PatientController(IPatientService patientService)
+        public PatientController(
+            IPatientService patientService,
+            HospitalDbContext context,
+            UserManager<User> userManager)
         {
             this.ptientService = patientService;
+            _context = context;
+            _userManager = userManager;
         }
 
         public IActionResult GetAll()
@@ -91,11 +101,32 @@ namespace Hospital.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Delete(string patientID)
+        public async Task<IActionResult> Delete(string patientID)
         {
+            var linkedUserId = _context.Patients
+                .Where(p => p.ID == patientID)
+                .Select(p => p.UserID)
+                .FirstOrDefault();
+
             var result = ptientService.Delete(patientID);
             if (!result.Item1)
+            {
                 TempData["MessageError"] = result.Item2;
+                return RedirectToAction("GetAll");
+            }
+
+            if (!string.IsNullOrWhiteSpace(linkedUserId))
+            {
+                var stillUsedByPatient = _context.Patients.Any(p => p.UserID == linkedUserId);
+                if (!stillUsedByPatient)
+                {
+                    var user = await _userManager.FindByIdAsync(linkedUserId);
+                    if (user != null)
+                    {
+                        await _userManager.DeleteAsync(user);
+                    }
+                }
+            }
 
             return RedirectToAction("GetAll");
         }
