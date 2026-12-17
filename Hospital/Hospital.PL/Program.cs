@@ -51,6 +51,8 @@ builder.Services.AddScoped<IMedicationRepo, MedicationRepo>();
 builder.Services.AddScoped<IMedicationService, MedicationService>();
 builder.Services.AddScoped<IPrescriptionItemRepo, PrescriptionItemRepo>();
 builder.Services.AddScoped<IPrescriptionItemService, PrescriptionItemService>();
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 var app = builder.Build();
 

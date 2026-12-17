@@ -1,0 +1,42 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registration complete | Hospital HMS</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <main class="login">
+        <section class="login-art">
+            <div class="brand">Hos<span>Pital</span><small>HMS</small></div>
+            <div>
+                <svg viewBox="0 0 420 80" aria-hidden="true"><path class="ecg" pathLength="1" d="M0 40H110L125 8L145 72L165 40H280L295 16L312 64L330 40H420" /></svg>
+                <h2>Better care. A healthier tomorrow.</h2>
+            </div>
+            <p class="muted">Patients, appointments, records and pharmacy in one place.</p>
+        </section>
+
+        <section class="login-form">
+            <div class="auth-form">
+                <div>
+                    <h1>Registration complete</h1>
+                    @if (ViewBag.EmailSent)
+                    {
+                        <p class="muted">Your account was created. Check @ViewBag.Email inbox and spam folder for the verification link.</p>
+                    }
+                    else
+                    {
+                        <p class="muted">Your account was created, but the verification email could not be sent. Contact support.</p>
+                    }
+                </div>
+
+                <a asp-action="Login" asp-controller="Account" class="btn btn-primary">Sign in</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
