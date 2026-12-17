@@ -1,62 +1,114 @@
-﻿ @using Hospital.BLL.ModelVM.Prescription
+﻿@using Hospital.BLL.ModelVM.Prescription
 @model List<GetAllPrescriptionVM>
 
 @{
     ViewData["Title"] = "Prescriptions";
+    ViewData["Page"] = "prescriptions";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Prescriptions</h2>
-    <a asp-action="Create" class="btn btn-primary">Add Prescription</a>
-</div>
+<main data-page="prescriptions">
+    <div class="page-head">
+        <div>
+            <h1>Prescriptions</h1>
+            <p class="muted">Manage issued prescriptions, instructions and dispensing status.</p>
+        </div>
 
-@if (ViewBag.MessageError != null)
-{
-    <div class="alert alert-danger">@ViewBag.MessageError</div>
-}
+        <a asp-controller="Prescription" asp-action="Create" class="btn btn-primary">
+            + Add Prescription
+        </a>
+    </div>
 
-<table class="table table-striped table-bordered">
-    <thead>
-        <tr>
-            <th>#</th>
-            <th>Issued Date</th>
-            <th>Status</th>
-            <th>Instructions</th>
-            <th>Medical Record ID</th>
-            <th>Patient ID</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Model != null && Model.Any())
+    <section class="card">
+        @if (ViewBag.MessageError != null && ViewBag.MessageError.ToString() != "There is no Data :(")
         {
-            var index = 1;
-            foreach (var item in Model)
-            {
-                <tr>
-                    <td>@index</td>
-                    <td>@item.IssuedDate.ToString("yyyy-MM-dd")</td>
-                    <td>@item.Status</td>
-                    <td>@item.Instructions</td>
-                    <td>@item.MedicalRecordId</td>
-                    <td>@item.PatientId</td>
-                    <td>
-                        <a asp-controller="PrescriptionItems" asp-action="Index" asp-route-prescriptionId="@item.PrescriptionId" class="btn btn-sm btn-info">Items</a>
-                        <a asp-action="Edit" asp-route-id="@item.PrescriptionId" class="btn btn-sm btn-warning">Edit</a>
-                        <form asp-action="Delete" asp-route-id="@item.PrescriptionId" method="post" class="d-inline" onsubmit="return confirm('Delete this prescription?');">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                        </form>
-                    </td>
-                </tr>
-                index++;
+            <p class="text-danger">@ViewBag.MessageError</p>
+        }
+
+        <div class="toolbar">
+            <input type="search" id="searchPrescription" placeholder="Search by instructions, patient or record ID" aria-label="Search prescriptions" />
+            <input type="search" id="searchStatus" placeholder="Filter by status (Pending / Dispensed)" aria-label="Filter by status" />
+        </div>
+
+        <div class="table-wrap">
+            <table id="prescriptionsTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Issued Date</th>
+                        <th>Status</th>
+                        <th>Instructions</th>
+                        <th>Medical Record ID</th>
+                        <th>Patient ID</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        var index = 1;
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@index</td>
+                                <td>@item.IssuedDate.ToString("yyyy-MM-dd")</td>
+                                <td class="rx-status">@item.Status</td>
+                                <td class="rx-search">@item.Instructions</td>
+                                <td class="rx-search">@item.MedicalRecordId</td>
+                                <td class="rx-search">@item.PatientId</td>
+                                <td>
+                                    <div class="dialog-actions">
+                                        <a asp-controller="PrescriptionItems" asp-action="Index" asp-route-prescriptionId="@item.PrescriptionId" class="btn btn-ghost">Items</a>
+                                        <a asp-action="Edit" asp-route-id="@item.PrescriptionId" class="btn btn-primary">Edit</a>
+                                        <form asp-action="Delete" asp-route-id="@item.PrescriptionId" method="post" onsubmit="return confirm('Are you sure you want to delete this prescription?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-ghost">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7">No prescriptions found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        (function () {
+            var searchInput = document.getElementById("searchPrescription");
+            var statusInput = document.getElementById("searchStatus");
+            var rows = document.querySelectorAll("#prescriptionsTable tbody tr");
+
+            function filterPrescriptions() {
+                var q = (searchInput instanceof HTMLInputElement ? searchInput.value : "").toLowerCase();
+                var st = (statusInput instanceof HTMLInputElement ? statusInput.value : "").toLowerCase();
+
+                rows.forEach(function (row) {
+                    if (!(row instanceof HTMLTableRowElement)) return;
+                    var statusEl = row.querySelector(".rx-status");
+                    if (!statusEl) return;
+
+                    var searchText = Array.from(row.querySelectorAll(".rx-search"))
+                        .map(function (el) { return el.textContent || ""; })
+                        .join(" ")
+                        .toLowerCase();
+                    var status = (statusEl.textContent || "").toLowerCase();
+
+                    row.style.display = (searchText.includes(q) && status.includes(st)) ? "" : "none";
+                });
             }
-        }
-        else
-        {
-            <tr>
-                <td colspan="7" class="text-center">No prescriptions found.</td>
-            </tr>
-        }
-    </tbody>
-</table> 
+
+            if (searchInput) searchInput.addEventListener("input", filterPrescriptions);
+            if (statusInput) statusInput.addEventListener("input", filterPrescriptions);
+        })();
+    </script>
+}

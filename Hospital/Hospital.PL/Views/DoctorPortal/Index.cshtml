@@ -11,7 +11,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Hospital HMS</title>
     <style>
-        /* Hospital HMS Palette */
         :root {
             --bg-page: #f4f7f9;
             --bg-surface: #ffffff;
@@ -46,8 +45,6 @@
             margin: 0 auto;
             padding: 20px 24px 48px;
         }
-
-        /* Top Bar */
         .topbar {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -89,8 +86,6 @@
             align-items: center;
             gap: 12px;
         }
-
-        /* Profile Dropdown */
         .profile-dropdown {
             position: relative;
         }
@@ -237,8 +232,6 @@
             color: #991b1b;
             border: 1px solid #fca5a5;
         }
-
-        /* Section Header */
         .section-title {
             display: flex;
             align-items: center;
@@ -250,8 +243,6 @@
                 font-size: 1.2rem;
                 color: var(--text-main);
             }
-
-        /* Tables */
         .table-card {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -302,8 +293,6 @@
 </head>
 <body>
     <div class="portal-wrapper">
-
-        <!-- Topbar -->
         <header class="topbar">
             <a href="/DoctorPortal/Index" class="brand">
                 <span class="brand-badge">H</span>
@@ -318,6 +307,10 @@
                         <span>&#9662;</span>
                     </button>
                     <div class="dropdown-menu">
+                        <a href="/DoctorPortal/Patients" class="dropdown-item">
+                            <span>My Patients</span>
+                            <span>&#128101;</span>
+                        </a>
                         <a href="/Account/signout" class="dropdown-item" style="color: var(--primary);">
                             <span>Sign out</span>
                             <span>&rarr;</span>
@@ -335,8 +328,6 @@
         {
             <div class="alert-banner alert-error">@TempData["ErrorMessage"]</div>
         }
-
-        <!-- Hero Banner -->
         <section class="hero-banner">
             <div>
                 <span class="hero-tag">Doctor Portal</span>
@@ -347,12 +338,10 @@
             <div class="hero-stats">
                 <div class="stat-box"><strong>@Model.TodayCount</strong><span>Today</span></div>
                 <div class="stat-box"><strong>@Model.PendingCount</strong><span>Pending</span></div>
-                <div class="stat-box"><strong>@Model.PatientsCount</strong><span>My Patients</span></div>
+                <a href="/DoctorPortal/Patients" class="stat-box" style="text-decoration:none;"><strong>@Model.PatientsCount</strong><span>My Patients &rarr;</span></a>
                 <div class="stat-box"><strong>@Model.CompletedThisMonth</strong><span>Completed (month)</span></div>
             </div>
         </section>
-
-        <!-- Today -->
         <div class="section-title"><h2>Today's Appointments</h2></div>
         <div class="table-card">
             <table class="t">
@@ -393,8 +382,6 @@
                 </tbody>
             </table>
         </div>
-
-        <!-- Overdue (Pending قديمة) -->
         @if (Model.Overdue.Any())
         {
             <div class="section-title"><h2>Needs Attention (past pending)</h2></div>
@@ -432,8 +419,6 @@
                 </table>
             </div>
         }
-
-        <!-- Upcoming -->
         <div class="section-title"><h2>Upcoming Appointments</h2></div>
         <div class="table-card">
             <table class="t">
@@ -471,8 +456,6 @@
                 </tbody>
             </table>
         </div>
-
-        <!-- Schedule -->
         <div class="section-title"><h2>My Weekly Schedule</h2></div>
         <div class="table-card">
 

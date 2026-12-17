@@ -88,6 +88,32 @@
                     </label>
                 </div>
 
+               
+                <div id="nurseFields" style="display:none">
+                    <label>
+                        Department
+                        <input asp-for="Department" type="text" id="nurseDept" placeholder="e.g. ICU, Emergency">
+                        <span class="text-danger" asp-validation-for="Department"></span>
+                    </label>
+
+                    <label>
+                        Shift
+                        <select asp-for="Shift" id="nurseShift">
+                            <option value="">-- Select Shift --</option>
+                            <option value="Morning (8 AM - 4 PM)">Morning (8 AM - 4 PM)</option>
+                            <option value="Evening (4 PM - 12 AM)">Evening (4 PM - 12 AM)</option>
+                            <option value="Night (12 AM - 8 AM)">Night (12 AM - 8 AM)</option>
+                        </select>
+                        <span class="text-danger" asp-validation-for="Shift"></span>
+                    </label>
+
+                    <label>
+                        License Number
+                        <input asp-for="LicenseNumber" type="text" id="nurseLicense">
+                        <span class="text-danger" asp-validation-for="LicenseNumber"></span>
+                    </label>
+                </div>
+
                 <button type="submit" class="btn btn-primary">Register</button>
 
                 <p class="muted">
@@ -100,24 +126,45 @@
     <script>
         (function () {
             var sel = document.getElementById("roleSelect");
-            var box = document.getElementById("doctorFields");
-            var fields = [
+            var docBox = document.getElementById("doctorFields");
+            var nurseBox = document.getElementById("nurseFields");
+            if (!(sel instanceof HTMLSelectElement) || !docBox || !nurseBox) return;
+
+            var docFields = [
                 document.getElementById("docSpec"),
                 document.getElementById("docLicense"),
                 document.getElementById("docPrice")
             ];
+            var nurseFields = [
+                document.getElementById("nurseDept"),
+                document.getElementById("nurseShift"),
+                document.getElementById("nurseLicense")
+            ];
 
-            function toggleDoctor() {
+            function toggleRoleFields() {
+                if (!(sel instanceof HTMLSelectElement) || !docBox || !nurseBox) return;
                 var isDoctor = sel.value === "Doctor";
-                box.style.display = isDoctor ? "block" : "none";
-               
-                fields.forEach(function (f) {
-                    if (f) f.required = isDoctor;
+                var isNurse = sel.value === "Nurse";
+
+                docBox.style.display = isDoctor ? "block" : "none";
+                docFields.forEach(function (f) {
+                    if (f instanceof HTMLInputElement || f instanceof HTMLSelectElement) {
+                        f.required = isDoctor;
+                        f.disabled = !isDoctor;
+                    }
+                });
+
+                nurseBox.style.display = isNurse ? "block" : "none";
+                nurseFields.forEach(function (f) {
+                    if (f instanceof HTMLInputElement || f instanceof HTMLSelectElement) {
+                        f.required = isNurse;
+                        f.disabled = !isNurse;
+                    }
                 });
             }
 
-            sel.addEventListener("change", toggleDoctor);
-            toggleDoctor(); 
+            sel.addEventListener("change", toggleRoleFields);
+            toggleRoleFields();
         })();
     </script>
 </body>

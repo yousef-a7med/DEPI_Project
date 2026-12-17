@@ -52,7 +52,7 @@ namespace Hospital.PL.Controllers
             }
 
             var roleToAssign = model.Role == default ? Role.Patient : model.Role;
-            if (roleToAssign != Role.Patient &&roleToAssign != Role.Doctor &&roleToAssign != Role.Nurse)
+            if (roleToAssign != Role.Patient && roleToAssign != Role.Doctor && roleToAssign != Role.Nurse)
             {
                 ModelState.AddModelError("", "Invalid role selected.");
                 return View(model);
@@ -114,7 +114,7 @@ namespace Hospital.PL.Controllers
                         return View(model);
                     }
                 }
-               
+
                 else if (roleToAssign == Role.Patient)
                 {
                     var existingPatient = _context.Patients.FirstOrDefault(p => p.UserID == user.Id || p.Email == email);
@@ -140,6 +140,35 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction("Login");
             }
 
+            else if (roleToAssign == Role.Nurse)
+            {
+                try
+                {
+                    var nurse = new Nurse
+                    {
+                        NurseId = Guid.NewGuid().ToString(),
+                        UserID = user.Id,
+                        Shift = model.Shift?.Trim(),
+                        Department = model.Department?.Trim(),
+                        LicenseNumber = model.NurseLicenseNumber?.Trim(),
+                        MedicalRecords = new List<MedicalRecord>(),
+                        Appointments = new List<Appointment>()
+                    };
+
+                    _context.Nurses.Add(nurse);
+                    await _context.SaveChangesAsync();
+                }
+                catch (Exception ex)
+                {
+                    await userManger.DeleteAsync(user);
+                    var realError = ex.InnerException?.Message ?? ex.Message;
+                    ModelState.AddModelError("", $"Could not create the nurse profile: {realError}");
+                    return View(model);
+
+                }
+            }
+               
+        
             foreach (var item in result.Errors)
             {
                 ModelState.AddModelError("", item.Description);
