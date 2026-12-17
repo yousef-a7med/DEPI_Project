@@ -114,61 +114,61 @@ namespace Hospital.PL.Controllers
                         return View(model);
                     }
                 }
-
                 else if (roleToAssign == Role.Patient)
                 {
                     var existingPatient = _context.Patients.FirstOrDefault(p => p.UserID == user.Id || p.Email == email);
                     if (existingPatient == null)
                     {
+                        var birthDateValue = (model.BirthDate.HasValue && model.BirthDate.Value != default)
+                            ? model.BirthDate.Value
+                            : new DateTime(2000, 1, 1);
+
                         var patient = new Patient
                         {
                             ID = Guid.NewGuid().ToString(),
                             UserID = user.Id,
                             Email = email,
                             UserName = userName,
-                            Allergies = "None",
-                            BirthDate = new DateTime(2000, 1, 1),
-                            Gender = default,
-                            BloodType = default
+                            Allergies = string.IsNullOrWhiteSpace(model.Allergies) ? "None" : model.Allergies.Trim(),
+                            BirthDate = birthDateValue,
+                            Gender = model.Gender ?? default,
+                            BloodType = model.BloodType ?? default
                         };
 
                         _context.Patients.Add(patient);
                         await _context.SaveChangesAsync();
                     }
                 }
+                else if (roleToAssign == Role.Nurse)
+                {
+                    try
+                    {
+                        var nurse = new Nurse
+                        {
+                            NurseId = Guid.NewGuid().ToString(),
+                            UserID = user.Id,
+                            Shift = model.Shift?.Trim(),
+                            Department = model.Department?.Trim(),
+                            LicenseNumber = model.NurseLicenseNumber?.Trim(),
+                            MedicalRecords = new List<MedicalRecord>(),
+                            Appointments = new List<Appointment>()
+                        };
+
+                        _context.Nurses.Add(nurse);
+                        await _context.SaveChangesAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        await userManger.DeleteAsync(user);
+                        var realError = ex.InnerException?.Message ?? ex.Message;
+                        ModelState.AddModelError("", $"Could not create the nurse profile: {realError}");
+                        return View(model);
+                    }
+                }
 
                 return RedirectToAction("Login");
             }
 
-            else if (roleToAssign == Role.Nurse)
-            {
-                try
-                {
-                    var nurse = new Nurse
-                    {
-                        NurseId = Guid.NewGuid().ToString(),
-                        UserID = user.Id,
-                        Shift = model.Shift?.Trim(),
-                        Department = model.Department?.Trim(),
-                        LicenseNumber = model.NurseLicenseNumber?.Trim(),
-                        MedicalRecords = new List<MedicalRecord>(),
-                        Appointments = new List<Appointment>()
-                    };
-
-                    _context.Nurses.Add(nurse);
-                    await _context.SaveChangesAsync();
-                }
-                catch (Exception ex)
-                {
-                    await userManger.DeleteAsync(user);
-                    var realError = ex.InnerException?.Message ?? ex.Message;
-                    ModelState.AddModelError("", $"Could not create the nurse profile: {realError}");
-                    return View(model);
-
-                }
-            }
-               
-        
             foreach (var item in result.Errors)
             {
                 ModelState.AddModelError("", item.Description);
@@ -176,6 +176,7 @@ namespace Hospital.PL.Controllers
 
             return View(model);
         }
+
         [HttpGet]
         public IActionResult Login()
         {
@@ -225,7 +226,6 @@ namespace Hospital.PL.Controllers
                         }
 
                         return Redirect("/PatientPortal/Index");
-
                     }
                 }
             }
