@@ -56,10 +56,32 @@ namespace Hospital.PL.Controllers
             return patientEntity?.ID ?? patientVm?.Id;
         }
 
+        private static DateTime GetNextSlotDate(object? scheduleDay)
+        {
+            var dayName = scheduleDay?.ToString()?.Trim().ToLowerInvariant() ?? "";
+            var targetDay = dayName switch
+            {
+                "saturday" => System.DayOfWeek.Saturday,
+                "sunday" => System.DayOfWeek.Sunday,
+                "monday" => System.DayOfWeek.Monday,
+                "tuesday" => System.DayOfWeek.Tuesday,
+                "wednesday" => System.DayOfWeek.Wednesday,
+                "thursday" => System.DayOfWeek.Thursday,
+                "friday" => System.DayOfWeek.Friday,
+                _ when int.TryParse(dayName, out var num) && num >= 0 && num <= 6 => (System.DayOfWeek)num,
+                _ => System.DayOfWeek.Saturday
+            };
+
+            var today = DateTime.Today;
+            var daysAhead = ((int)targetDay - (int)today.DayOfWeek + 7) % 7;
+            return today.AddDays(daysAhead);
+        }
+
         public async Task<IActionResult> Index()
         {
             var currentUser = await GetCurrentUserAsync();
             var patient = await GetCurrentPatientVmAsync(currentUser);
+            var patientId = currentUser != null ? await ResolvePatientEntityIdAsync(currentUser, patient) : null;
 
             ViewBag.FullName = patient?.UserName ?? currentUser?.UserName ?? User?.Identity?.Name ?? "";
             ViewBag.Email = patient?.Email ?? currentUser?.Email ?? "";
@@ -75,7 +97,50 @@ namespace Hospital.PL.Controllers
                 .Include(d => d.DoctorSchedules)
                 .ToListAsync();
 
+            var activeAppointments = await _context.Appointments
+                .Include(a => a.Doctor)
+                    .ThenInclude(d => d.User)
+                .Where(a => a.Status != "Cancelled")
+                .ToListAsync();
+
+            var bookedSlotKeys = activeAppointments
+                .Select(a => $"{a.DoctorId}|{a.AppointmentDate:yyyy-MM-dd}|{a.StartTime:HH:mm}")
+                .ToHashSet();
+
+            var myAppointments = !string.IsNullOrWhiteSpace(patientId)
+                ? activeAppointments
+                    .Where(a => a.PatientId == patientId)
+                    .OrderBy(a => a.AppointmentDate)
+                    .ThenBy(a => a.StartTime)
+                    .ToList()
+                : new List<Appointment>();
+
+            var bookedDoctorIds = myAppointments
+                .Where(a => !string.IsNullOrWhiteSpace(a.DoctorId))
+                .Select(a => a.DoctorId!)
+                .ToHashSet();
+
+            int openSlotsCount = 0;
+            foreach (var doc in doctors)
+            {
+                if (doc.DoctorSchedules == null) continue;
+                foreach (var s in doc.DoctorSchedules)
+                {
+                    var slotDate = GetNextSlotDate(s.DayOfWeek);
+                    var slotStart = slotDate.Add(s.StartTime.ToTimeSpan());
+                    var key = $"{doc.DoctorId}|{slotDate:yyyy-MM-dd}|{slotStart:HH:mm}";
+                    if (!bookedSlotKeys.Contains(key))
+                    {
+                        openSlotsCount++;
+                    }
+                }
+            }
+
             ViewBag.DoctorsCount = doctors.Count;
+            ViewBag.OpenSlotsCount = openSlotsCount;
+            ViewBag.BookedSlotKeys = bookedSlotKeys;
+            ViewBag.BookedDoctorIds = bookedDoctorIds;
+            ViewBag.MyAppointments = myAppointments;
 
             return View(doctors);
         }
@@ -189,22 +254,21 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            var targetDay = schedule.DayOfWeek switch
-            {
-                DaysOfWeek.Saturday => System.DayOfWeek.Saturday,
-                DaysOfWeek.Sunday => System.DayOfWeek.Sunday,
-                DaysOfWeek.Monday => System.DayOfWeek.Monday,
-                DaysOfWeek.Tuesday => System.DayOfWeek.Tuesday,
-                DaysOfWeek.Wednesday => System.DayOfWeek.Wednesday,
-                DaysOfWeek.Thursday => System.DayOfWeek.Thursday,
-                _ => System.DayOfWeek.Friday
-            };
-            var today = DateTime.Today;
-            var daysAhead = ((int)targetDay - (int)today.DayOfWeek + 7) % 7;
-            var appointmentDate = today.AddDays(daysAhead);
-
+            var appointmentDate = GetNextSlotDate(schedule.DayOfWeek);
             var startDateTime = appointmentDate.Add(schedule.StartTime.ToTimeSpan());
             var endDateTime = appointmentDate.Add(schedule.EndTime.ToTimeSpan());
+
+            var alreadyBooked = await _context.Appointments.AnyAsync(a =>
+                a.DoctorId == doctorId &&
+                a.AppointmentDate.Date == appointmentDate.Date &&
+                a.StartTime == startDateTime &&
+                a.Status != "Cancelled");
+
+            if (alreadyBooked)
+            {
+                TempData["ErrorMessage"] = "This time slot has already been booked.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var appointment = new Appointment
             {
@@ -213,13 +277,39 @@ namespace Hospital.PL.Controllers
                 AppointmentDate = appointmentDate,
                 StartTime = startDateTime,
                 EndTime = endDateTime,
-                Status = "Pending"
+                Status = "Booked"
             };
 
             _context.Appointments.Add(appointment);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Your appointment has been booked and saved successfully.";
+            TempData["SuccessMessage"] = $"Your appointment on {appointmentDate:ddd, MMM dd} ({startDateTime:HH:mm} - {endDateTime:HH:mm}) is now booked for you.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelAppointment(int appointmentId)
+        {
+            var currentUser = await GetCurrentUserAsync();
+            if (currentUser is null)
+                return RedirectToAction("Login", "Account");
+
+            var patientVm = await GetCurrentPatientVmAsync(currentUser);
+            var patientId = await ResolvePatientEntityIdAsync(currentUser, patientVm);
+            if (string.IsNullOrWhiteSpace(patientId))
+                return RedirectToAction(nameof(Index));
+
+            var appointment = await _context.Appointments
+                .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId && a.PatientId == patientId);
+
+            if (appointment != null)
+            {
+                appointment.Status = "Cancelled";
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Appointment cancelled. The slot is now available again.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
