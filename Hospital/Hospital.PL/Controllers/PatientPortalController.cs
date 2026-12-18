@@ -79,6 +79,25 @@ namespace Hospital.PL.Controllers
 
             ViewBag.DoctorsCount = doctors.Count;
 
+            var patientId = currentUser != null
+                ? await ResolvePatientEntityIdAsync(currentUser, patient)
+                : null;
+
+            var myAppointments = string.IsNullOrWhiteSpace(patientId)
+                ? new List<Appointment>()
+                : await _context.Appointments
+                    .Include(a => a.Doctor).ThenInclude(d => d!.User)
+                    .Where(a => a.PatientId == patientId && a.Status != "Cancelled")
+                    .OrderByDescending(a => a.AppointmentDate)
+                    .ThenByDescending(a => a.StartTime)
+                    .ToListAsync();
+
+            ViewBag.MyAppointments = myAppointments;
+            ViewBag.BookedDoctorIds = myAppointments
+                .Where(a => !string.IsNullOrWhiteSpace(a.DoctorId))
+                .Select(a => a.DoctorId!)
+                .ToHashSet();
+
             return View(doctors);
         }
 
@@ -126,9 +145,24 @@ namespace Hospital.PL.Controllers
 
             if (!string.IsNullOrWhiteSpace(Email) && Email.Trim() != currentUser.Email)
             {
-                await _userManager.SetEmailAsync(currentUser, Email.Trim());
-                await _userManager.SetUserNameAsync(currentUser, Email.Trim());
-                await _userManager.UpdateAsync(currentUser);
+                var newEmail = Email.Trim();
+                var setEmail = await _userManager.SetEmailAsync(currentUser, newEmail);
+                var setUserName = await _userManager.SetUserNameAsync(currentUser, newEmail);
+                if (!setEmail.Succeeded || !setUserName.Succeeded)
+                {
+                    TempData["ErrorMessage"] = string.Join(" | ",
+                        setEmail.Errors.Concat(setUserName.Errors).Select(e => e.Description));
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var updateUser = await _userManager.UpdateAsync(currentUser);
+                if (!updateUser.Succeeded)
+                {
+                    TempData["ErrorMessage"] = string.Join(" | ", updateUser.Errors.Select(e => e.Description));
+                    return RedirectToAction(nameof(Index));
+                }
+
+                await _signInManager.RefreshSignInAsync(currentUser);
             }
 
             TempData["SuccessMessage"] = "Your profile has been updated successfully.";
@@ -158,6 +192,33 @@ namespace Hospital.PL.Controllers
             await _userManager.DeleteAsync(currentUser);
 
             return RedirectToAction("Login", "Account");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelAppointment(int appointmentId)
+        {
+            var currentUser = await GetCurrentUserAsync();
+            if (currentUser is null)
+                return RedirectToAction("Login", "Account");
+
+            var patientVm = await GetCurrentPatientVmAsync(currentUser);
+            var patientId = await ResolvePatientEntityIdAsync(currentUser, patientVm);
+
+            var appointment = await _context.Appointments
+                .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId && a.PatientId == patientId);
+
+            if (appointment is null)
+            {
+                TempData["ErrorMessage"] = "Appointment not found.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            appointment.Status = "Cancelled";
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Appointment cancelled successfully.";
+            return RedirectToAction(nameof(Index));
         }
 
         // =====================================================
