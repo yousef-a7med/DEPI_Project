@@ -687,7 +687,7 @@
         </section>
 
         <div class="section-title">
-            <h2>Hospital HMS — Available Doctors &amp; Appointments</h2>
+            <h2> Available Doctors &amp; Appointments</h2>
         </div>
 
         <div class="doctors-grid" id="doctorsGrid">
@@ -802,7 +802,7 @@
 
     <!-- View Profile Modal -->
     <div class="modal-backdrop" id="viewProfileModal" onclick="closeViewProfileModal()">
-        <div class="profile-modal" onclick="event.stopPropagation()">
+        <div class="profile-modal">
             <div class="modal-head">
                 <h3>Hospital HMS — Patient Medical Profile</h3>
                 <button type="button" class="modal-close" onclick="closeViewProfileModal()">&times;</button>
@@ -840,7 +840,7 @@
 
     <!-- Edit Profile Modal -->
     <div class="modal-backdrop" id="editProfileModal" onclick="closeEditProfileModal()">
-        <div class="profile-modal" onclick="event.stopPropagation()">
+        <div class="profile-modal">
             <div class="modal-head">
                 <h3>Hospital HMS — Edit Medical Profile</h3>
                 <button type="button" class="modal-close" onclick="closeEditProfileModal()">&times;</button>
@@ -882,6 +882,12 @@
     </div>
 
     <script>
+        document.querySelectorAll(".profile-modal").forEach(function (modal) {
+            modal.addEventListener("click", function (e) {
+                e.stopPropagation();
+            });
+        });
+
         function toggleProfileMenu() {
             var dd = document.getElementById("profileDropdown");
             if (dd) dd.classList.toggle("open");
