@@ -1,6 +1,4 @@
 ﻿using Hospital.DAL.DataBase;
-using Hospital.DAL.Entities;
-using Hospital.DAL.Enum;
 using Hospital.PL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -54,7 +52,7 @@ namespace Hospital.PL.Controllers
                 .Take(5)
                 .ToListAsync();
 
-            // مواعيد قديمة لسه Pending (فاتت من غير كشف)
+            // مواعيد قديمة لسه Pending 
             var overdueList = await mine
                 .Where(a => a.AppointmentDate < today && a.Status == "Pending")
                 .OrderByDescending(a => a.AppointmentDate).ThenBy(a => a.StartTime)
@@ -111,14 +109,12 @@ namespace Hospital.PL.Controllers
         //            إنهاء الكشف + كتابة الوصفة
         // =====================================================
 
-        // بيرجع الموعد لو بتاع الدكتور الحالي وينفع يتكشف عليه، وإلا رسالة الخطأ
+        
         private async Task<(Appointment? appt, string? error)> LoadVisitAppointmentAsync(int id)
         {
             var doctor = await GetCurrentDoctorAsync();
             if (doctor is null)
                 return (null, "No doctor profile linked to your account was found.");
-
-            // بيدور في مواعيد الدكتور الحالي بس
             var appt = await _context.Appointments
                 .Include(a => a.Patient)
                 .FirstOrDefaultAsync(a => a.AppointmentId == id && a.DoctorId == doctor.DoctorId);
@@ -139,8 +135,6 @@ namespace Hospital.PL.Controllers
             vm.PatientName = appt.Patient?.UserName ?? "Patient";
             vm.DateText = appt.AppointmentDate.ToString("dddd, dd MMM yyyy");
             vm.TimeText = appt.StartTime.ToString("hh:mm tt");
-
-            // الأدوية اللي ليها مخزون ومش منتهية
             vm.Medications = await _context.Set<Medication>()
                 .Where(m => m.StockQuantity > 0 && (m.ExpiryDate == null || m.ExpiryDate > DateTime.Today))
                 .OrderBy(m => m.Name)
@@ -173,8 +167,6 @@ namespace Hospital.PL.Controllers
                 TempData["ErrorMessage"] = error;
                 return RedirectToAction(nameof(Index));
             }
-
-            // الصفوف الفاضية (من غير دوا) بنتجاهلها
             model.Items = (model.Items ?? new()).Where(i => i.MedicationId > 0).ToList();
 
             if (string.IsNullOrWhiteSpace(model.Diagnosis))
@@ -201,8 +193,6 @@ namespace Hospital.PL.Controllers
                 await FillVisitVmAsync(model, appt);
                 return View(model);
             }
-
-            // مينفعش يتعمل سجل طبي تاني لنفس الموعد
             if (await _context.Set<MedicalRecord>().AnyAsync(r => r.AppointmentId == appt.AppointmentId))
             {
                 TempData["ErrorMessage"] = "A medical record already exists for this appointment.";
@@ -224,7 +214,7 @@ namespace Hospital.PL.Controllers
                 record.Prescriptions.Add(new Prescription
                 {
                     IssuedDate = DateTime.Now,
-                    Status = "Pending",                     // الصيدلي هيغيرها لما يصرف
+                    Status = "Pending",                    
                     Instructions = model.Instructions?.Trim(),
                     PatientId = appt.PatientId,
                     PrescriptionItems = model.Items.Select(i => new PrescriptionItem
@@ -239,8 +229,6 @@ namespace Hospital.PL.Controllers
 
             _context.Set<MedicalRecord>().Add(record);
             appt.Status = "Completed";
-
-            // SaveChanges واحدة = transaction واحدة: السجل والوصفة والبنود وحالة الموعد مع بعض
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = model.Items.Any()
@@ -248,17 +236,13 @@ namespace Hospital.PL.Controllers
                 : "Visit completed. Medical record saved.";
             return RedirectToAction(nameof(Index));
         }
-
-        // ---------- إلغاء موعد ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CancelAppointment(int id)
         {
             var doctor = await GetCurrentDoctorAsync();
             if (doctor is null)
-                return NotFound("No doctor profile linked to your account was found.");
-
-            // بيدور في مواعيد الدكتور الحالي بس
+                return NotFound("No doctor profile linked to your account was found");
             var appt = await _context.Appointments
                 .FirstOrDefaultAsync(a => a.AppointmentId == id && a.DoctorId == doctor.DoctorId);
 
@@ -285,7 +269,6 @@ namespace Hospital.PL.Controllers
         //                    سجلات مرضاي
         // =====================================================
 
-        // قايمة المرضى اللي ليهم مواعيد عند الدكتور الحالي
         [HttpGet]
         public async Task<IActionResult> Patients()
         {
@@ -328,7 +311,6 @@ namespace Hospital.PL.Controllers
             return View(vm);
         }
 
-        // السجل الطبي لمريض معين (الكشوفات اللي الدكتور ده عملها بس)
         [HttpGet]
         public async Task<IActionResult> PatientHistory(string id)
         {
@@ -336,7 +318,6 @@ namespace Hospital.PL.Controllers
             if (doctor is null)
                 return NotFound("No doctor profile linked to your account was found.");
 
-            // لازم يكون للمريض ده موعد عند الدكتور الحالي، وإلا مينفعش يشوف بياناته
             var hasRelation = await _context.Appointments
                 .AnyAsync(a => a.DoctorId == doctor.DoctorId && a.PatientId == id);
 
@@ -394,7 +375,7 @@ namespace Hospital.PL.Controllers
         }
 
         // =====================================================
-        //                    الملف الشخصي
+        //                    البروفيل
         // =====================================================
 
         [HttpGet]
@@ -431,7 +412,7 @@ namespace Hospital.PL.Controllers
             if (doctor is null || doctor.User is null)
                 return NotFound("No doctor profile linked to your account was found.");
 
-            // الحقول اللي للعرض بس بناخدها من الداتابيز (مش من الفورم)
+         
             model.Email = doctor.User.Email;
             model.UserName = doctor.User.UserName;
             model.LicenseNumber = doctor.LicenseNumber;
@@ -443,7 +424,6 @@ namespace Hospital.PL.Controllers
             doctor.Price = model.Price;
             doctor.User.FullName = model.FullName.Trim();
 
-            // UserManager.UpdateAsync بيحفظ في نفس الـ DbContext، فبيحفظ بيانات الدكتور معاها
             var result = await _userManager.UpdateAsync(doctor.User);
             if (!result.Succeeded)
             {
@@ -478,7 +458,6 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Profile));
             }
 
-            // بيتحقق من الباسورد الحالي وبيطبّق قواعد الباسورد بتاعة الـ Identity
             var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
             if (!result.Succeeded)
             {
@@ -486,21 +465,19 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Profile));
             }
 
-            // عشان الدكتور ميتفصلش من الجلسة بعد تغيير الباسورد
+    
             await _signInManager.RefreshSignInAsync(user);
 
             TempData["SuccessMessage"] = "Password changed successfully.";
             return RedirectToAction(nameof(Profile));
         }
 
-        // ---------- جلب الدكتور الحالي ----------
         private async Task<Doctor?> GetCurrentDoctorAsync()
         {
             var userId = _userManager.GetUserId(User);
             return await _context.Doctors.FirstOrDefaultAsync(d => d.UserID == userId);
         }
 
-        // ---------- إضافة فترة (يوم واحد أو كل الأيام) ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddSlot(DaysOfWeek day, TimeOnly start, TimeOnly end, bool everyDay)
@@ -514,8 +491,6 @@ namespace Hospital.PL.Controllers
                 TempData["ErrorMessage"] = "End time must be after start time.";
                 return RedirectToAction(nameof(Index));
             }
-
-            // لو "كل يوم" مختار: نضيف نفس الفترة لكل أيام الأسبوع
             var days = everyDay
                 ? System.Enum.GetValues<DaysOfWeek>().ToList()
                 : new List<DaysOfWeek> { day };
@@ -524,7 +499,7 @@ namespace Hospital.PL.Controllers
 
             foreach (var d in days)
             {
-                // منع التداخل مع فترة موجودة لنفس الدكتور في نفس اليوم
+
                 var overlap = await _context.DoctorSchedule.AnyAsync(s =>
                     s.DoctorId == doctor.DoctorId &&
                     s.DayOfWeek == d &&
@@ -559,7 +534,6 @@ namespace Hospital.PL.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------- حذف فترة ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteSlot(string id)
@@ -568,7 +542,6 @@ namespace Hospital.PL.Controllers
             if (doctor is null)
                 return NotFound("No doctor profile linked to your account was found.");
 
-            // بيدور في فترات الدكتور الحالي بس، فمحدش يقدر يحذف فترة دكتور تاني
             var slot = await _context.DoctorSchedule
                 .FirstOrDefaultAsync(s => s.DoctorScheduleId == id && s.DoctorId == doctor.DoctorId);
 

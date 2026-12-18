@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Hospital HMS</title>
     <style>
-        /* Hospital HMS Palette */
+    
         :root {
             --bg-page: #f4f7f9;
             --bg-surface: #ffffff;
@@ -47,7 +47,7 @@
             padding: 20px 24px 48px;
         }
 
-        /* Top Bar */
+    
         .topbar {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -90,7 +90,6 @@
             gap: 12px;
         }
 
-        /* Profile Dropdown */
         .profile-dropdown {
             position: relative;
         }
@@ -155,7 +154,6 @@
                 background: var(--bg-soft);
             }
 
-        /* Hero Banner */
         .hero-banner {
             background: var(--banner-grad);
             color: #ffffff;
@@ -238,7 +236,6 @@
             border: 1px solid #fca5a5;
         }
 
-        /* Section Header */
         .section-title {
             display: flex;
             align-items: center;
@@ -251,7 +248,7 @@
                 color: var(--text-main);
             }
 
-        /* Tables */
+
         .table-card {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -303,7 +300,6 @@
 <body>
     <div class="portal-wrapper">
 
-        <!-- Topbar -->
         <header class="topbar">
             <a href="/DoctorPortal/Index" class="brand">
                 <span class="brand-badge">H</span>
@@ -344,7 +340,6 @@
             <div class="alert-banner alert-error">@TempData["ErrorMessage"]</div>
         }
 
-        <!-- Hero Banner -->
         <section class="hero-banner">
             <div>
                 <span class="hero-tag">Doctor Portal</span>
@@ -360,7 +355,6 @@
             </div>
         </section>
 
-        <!-- Today -->
         <div class="section-title"><h2>Today's Appointments</h2></div>
         <div class="table-card">
             <table class="t">
@@ -402,7 +396,6 @@
             </table>
         </div>
 
-        <!-- Overdue (Pending قديمة) -->
         @if (Model.Overdue.Any())
         {
             <div class="section-title"><h2>Needs Attention (past pending)</h2></div>
@@ -441,7 +434,6 @@
             </div>
         }
 
-        <!-- Upcoming -->
         <div class="section-title"><h2>Upcoming Appointments</h2></div>
         <div class="table-card">
             <table class="t">
@@ -480,7 +472,6 @@
             </table>
         </div>
 
-        <!-- Schedule -->
         <div class="section-title"><h2>My Weekly Schedule</h2></div>
         <div class="table-card">
 
