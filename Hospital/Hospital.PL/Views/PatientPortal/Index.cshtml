@@ -637,6 +637,11 @@
                             <span>Edit Profile</span>
                             <span>&#9998;</span>
                         </button>
+
+                        <a href="/PatientPortal/MyRecords" class="dropdown-item">
+                            <span>My Medical Records</span>
+                            <span>&#128203;</span>
+                        </a>
                         <form asp-action="DeleteMyAccount" asp-controller="PatientPortal" method="post" onsubmit="return confirm('Are you sure you want to delete your account and medical profile?');">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="dropdown-item" style="color: var(--primary);">
@@ -688,87 +693,53 @@
         <div class="doctors-grid" id="doctorsGrid">
             @if (doctors.Any())
             {
-                foreach (var doc in doctors)
-                {
-                    var docName = doc.User?.UserName ?? doc.User?.Email ?? "Doctor";
-                    var spec = doc.Specialization;
-                    var docId = doc.DoctorId;
-                    var initials = string.Concat(
-                        docName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                               .Take(2)
-                               .Select(x => char.ToUpperInvariant(x[0]))
-                    );
-                    if (string.IsNullOrWhiteSpace(initials))
+               foreach (var doc in doctors)
+            {
+              var docName = doc.User?.FullName ?? doc.User?.UserName ?? doc.User?.Email ?? "Doctor";
+           var spec = doc.Specialization;
+            var initials = string.Concat(
+                docName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
+    
+    if (string.IsNullOrWhiteSpace(initials))
+    {
+        initials = "DR";
+    }
+
+    var availableSlots = doc.DoctorSchedules?
+        .Where(s => s.IsAvailable)
+        .ToList() ?? new List<DoctorSchedule>();
+
+    <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">
+        <div class="doc-top">
+            <div class="doc-avatar">@initials</div>
+            <div>
+                <div class="doc-name">@docName</div>
+                <span class="doc-spec">@spec</span>
+            </div>
+        </div>
+
+        <form method="get" action="/PatientPortal/Book">
+            <div class="slot-group">
+                <label>Select Day</label>
+                <select name="scheduleId" required>
+                    @if (availableSlots.Any())
                     {
-                        initials = "DR";
-                    }
-
-                    var bookedSlotKeys = ViewBag.BookedSlotKeys as HashSet<string> ?? new HashSet<string>();
-                    var bookedDoctorIds = ViewBag.BookedDoctorIds as HashSet<string> ?? new HashSet<string>();
-                    var isBookedByMe = !string.IsNullOrWhiteSpace(docId) && bookedDoctorIds.Contains(docId);
-
-                    var openDoctorSlots = (doc.DoctorSchedules ?? Enumerable.Empty<DoctorSchedule>())
-                        .Where(s =>
+                        foreach (var s in availableSlots)
                         {
-                            var dayName = s.DayOfWeek.ToString()?.Trim().ToLowerInvariant() ?? "";
-                            var targetDay = dayName switch
-                            {
-                                "saturday" => DayOfWeek.Saturday,
-                                "sunday" => DayOfWeek.Sunday,
-                                "monday" => DayOfWeek.Monday,
-                                "tuesday" => DayOfWeek.Tuesday,
-                                "wednesday" => DayOfWeek.Wednesday,
-                                "thursday" => DayOfWeek.Thursday,
-                                "friday" => DayOfWeek.Friday,
-                                _ when int.TryParse(dayName, out var num) && num >= 0 && num <= 6 => (DayOfWeek)num,
-                                _ => DayOfWeek.Saturday
-                            };
-                            var slotDate = DateTime.Today.AddDays(((int)targetDay - (int)DateTime.Today.DayOfWeek + 7) % 7);
-                            var slotStart = slotDate.Add(s.StartTime.ToTimeSpan());
-                            return !bookedSlotKeys.Contains($"{docId}|{slotDate:yyyy-MM-dd}|{slotStart:HH:mm}");
-                        })
-                        .ToList();
+                            var slotText = $"{s.DayOfWeek} ({s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm})";
+                            <option value="@s.DoctorScheduleId">@slotText</option>
+                        }
+                    }
+                    else
+                    {
+                        <option value="">No slots available</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn-book" style="margin-top: 14px;">Book Appointment</button>
+        </form>
+    </article>
 
-                    <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">
-                        <div class="doc-top">
-                            <div class="doc-avatar">@initials</div>
-                            <div class="doc-header-row">
-                                <div>
-                                    <div class="doc-name">@docName</div>
-                                    <span class="doc-spec">@spec</span>
-                                </div>
-                                @if (isBookedByMe)
-                                {
-                                    <span class="badge-booked">&#10003; Booked by you</span>
-                                }
-                            </div>
-                        </div>
-
-                        <form asp-action="BookAppointment" asp-controller="PatientPortal" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="doctorId" value="@docId" />
-                            <div class="slot-group">
-                                <label>Select Available Slot</label>
-                                <select name="scheduleId" @(openDoctorSlots.Any() ? "required" : "disabled")>
-                                    @if (openDoctorSlots.Any())
-                                    {
-                                        foreach (var s in openDoctorSlots)
-                                        {
-                                            var slotText = $"{s.DayOfWeek} ({s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm})";
-                                            <option value="@s.DoctorScheduleId">@slotText</option>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <option value="">No slots available</option>
-                                    }
-                                </select>
-                            </div>
-                            <button type="submit" class="btn-book" style="margin-top: 14px;" @(openDoctorSlots.Any() ? "" : "disabled")>
-                                @(openDoctorSlots.Any() ? "Book Appointment" : "No Available Slots")
-                            </button>
-                        </form>
-                    </article>
                 }
             }
             else

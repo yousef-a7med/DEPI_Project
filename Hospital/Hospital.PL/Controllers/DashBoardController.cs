@@ -1,9 +1,6 @@
 ﻿using System.Globalization;
-using Hospital.DAL.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
-
 namespace Hospital.PL.Controllers
 {
     [Authorize(Roles = "Admin")]
@@ -18,6 +15,7 @@ namespace Hospital.PL.Controllers
         private readonly UserManager<User> _userManager;
         private readonly IAppointmentService _appointmentService;
         private readonly IMedicalRecordService _medicalRecordService;
+
 
         public DashBoardController(IPatientService patientService, IPrescriptionService prescriptionService, IMedicationService medicationService, IPrescriptionItemService prescriptionItemService,
     INurseService nurseService, UserManager<User> userManager, IAppointmentService appointmentService, IMedicalRecordService medicalRecordService)

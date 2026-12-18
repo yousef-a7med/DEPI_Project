@@ -16,6 +16,7 @@ namespace Hospital.DAL.Entities
         public string Specialization { get; set; }
         public string LicenseNumber { get; set; }
         public decimal Price { get; set; }
+     
 
         //Navigation Property
         [ForeignKey("User")]

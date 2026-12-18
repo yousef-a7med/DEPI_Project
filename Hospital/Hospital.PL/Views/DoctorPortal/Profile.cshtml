@@ -1,0 +1,168 @@
+﻿@model Hospital.PL.Models.DoctorProfileVM
+@{
+    Layout = null;
+    ViewData["Title"] = "My Profile";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hospital HMS</title>
+    <partial name="_DoctorStyles" />
+    <style>
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+        }
+
+        label.f {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .inp {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--bg-page);
+            color: var(--text-main);
+            font-size: 0.92rem;
+            font-family: inherit;
+        }
+
+            .inp[readonly] {
+                background: #eceff3;
+                color: var(--text-muted);
+                cursor: not-allowed;
+            }
+
+        .text-danger {
+            color: #b91c1c;
+            font-size: 0.8rem;
+        }
+
+        .btn-save {
+            margin-top: 16px;
+            padding: 11px 22px;
+            border: none;
+            border-radius: var(--radius-md);
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+            .btn-save:hover {
+                background: var(--primary-dark);
+            }
+
+        .hint {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <a class="back" href="/DoctorPortal/Index">&larr; Back to dashboard</a>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-error">@TempData["ErrorMessage"]</div>
+        }
+        @if (ViewData.ModelState.TryGetValue("", out var general) && general.Errors.Any())
+        {
+            <div class="alert alert-error">
+                @foreach (var e in general.Errors)
+                {
+                    <div>@e.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <div class="hero">
+            <h1>My Profile</h1>
+            <p>Dr. @Model.FullName &bull; @Model.Email</p>
+        </div>
+
+        <!-- بيانات الملف الشخصي -->
+        <div class="card">
+            <h2>Profile details</h2>
+            <form asp-action="Profile" asp-controller="DoctorPortal" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="form-grid">
+                    <div>
+                        <label class="f">Full name</label>
+                        <input class="inp" asp-for="FullName" />
+                        <span class="text-danger" asp-validation-for="FullName"></span>
+                    </div>
+
+                    <div>
+                        <label class="f">Specialization</label>
+                        <input class="inp" asp-for="Specialization" />
+                        <span class="text-danger" asp-validation-for="Specialization"></span>
+                    </div>
+
+                    <div>
+                        <label class="f">Consultation price</label>
+                        <input class="inp" asp-for="Price" type="number" step="0.01" min="0" />
+                        <span class="text-danger" asp-validation-for="Price"></span>
+                    </div>
+
+                    <div>
+                        <label class="f">Main email</label>
+                        <input class="inp" value="@Model.Email" readonly />
+                        <div class="hint">Used to sign in. Can't be changed here.</div>
+                    </div>
+
+                    <div>
+                        <label class="f">License number</label>
+                        <input class="inp" value="@Model.LicenseNumber" readonly />
+                        <div class="hint">Verified by the admin.</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-save">Save changes</button>
+            </form>
+        </div>
+
+        <!-- تغيير الباسورد -->
+        <div class="card">
+            <h2>Change password</h2>
+            <form asp-action="ChangePassword" asp-controller="DoctorPortal" method="post" autocomplete="off">
+                @Html.AntiForgeryToken()
+
+                <div class="form-grid">
+                    <div>
+                        <label class="f">Current password</label>
+                        <input class="inp" type="password" name="currentPassword" required autocomplete="current-password" />
+                    </div>
+                    <div>
+                        <label class="f">New password</label>
+                        <input class="inp" type="password" name="newPassword" required autocomplete="new-password" />
+                    </div>
+                    <div>
+                        <label class="f">Confirm new password</label>
+                        <input class="inp" type="password" name="confirmPassword" required autocomplete="new-password" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-save">Change password</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

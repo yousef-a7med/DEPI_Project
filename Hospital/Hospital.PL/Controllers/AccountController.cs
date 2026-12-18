@@ -1,10 +1,13 @@
-﻿using Hospital.BLL.ModelVM.AcountVM;
+﻿using System.Net;
+using Hospital.BLL.ModelVM.AcountVM;
 using Hospital.BLL.ModelVM.LoginVM;
+using Hospital.BLL.Service.Abstraction;
 using Hospital.DAL.DataBase;
 using Hospital.DAL.Entities;
 using Hospital.DAL.Enum;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Hospital.PL.Controllers
 {
@@ -14,17 +17,23 @@ namespace Hospital.PL.Controllers
         private readonly SignInManager<User> signInManager;
         private readonly RoleManager<IdentityRole> roleManager;
         private readonly HospitalDbContext _context;
+        private readonly IEmailService emailService;
+        private readonly ILogger<AccountController> logger;
 
         public AccountController(
             UserManager<User> userManger,
             SignInManager<User> signInManager,
             RoleManager<IdentityRole> roleManager,
-            HospitalDbContext context)
+            HospitalDbContext context,
+            IEmailService emailService,
+            ILogger<AccountController> logger)
         {
             this.userManger = userManger;
             this.signInManager = signInManager;
             this.roleManager = roleManager;
             _context = context;
+            this.emailService = emailService;
+            this.logger = logger;
         }
 
         [HttpGet]
@@ -166,7 +175,21 @@ namespace Hospital.PL.Controllers
                     }
                 }
 
-                return RedirectToAction("Login");
+                var verificationEmailSent = false;
+                try
+                {
+                    await SendVerificationEmailAsync(user);
+                    verificationEmailSent = true;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Verification email failed for {Email}", email);
+                    verificationEmailSent = false;
+                }
+
+                ViewBag.Email = email;
+                ViewBag.EmailSent = verificationEmailSent;
+                return View("RegistrationComplete");
             }
 
             foreach (var item in result.Errors)
@@ -234,10 +257,146 @@ namespace Hospital.PL.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public IActionResult ForgotPassword()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordVM model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var email = model.Email.Trim();
+            var user = await userManger.FindByEmailAsync(email);
+
+            if (user != null && !string.IsNullOrWhiteSpace(user.Email))
+            {
+                try
+                {
+                    await SendPasswordResetEmailAsync(user);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Password reset email failed for {Email}", email);
+                    ModelState.AddModelError("", "Could not send the reset email. Try again later.");
+                    return View(model);
+                }
+            }
+
+            return View("ForgotPasswordConfirmation", email);
+        }
+
+        [HttpGet]
+        public IActionResult ResetPassword(string? email, string? token)
+        {
+            var model = new ResetPasswordVM
+            {
+                Email = email ?? string.Empty,
+                Token = token ?? string.Empty
+            };
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token))
+            {
+                ModelState.AddModelError("", "Invalid password reset link.");
+            }
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(ResetPasswordVM model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var user = await userManger.FindByEmailAsync(model.Email.Trim());
+            if (user == null)
+            {
+                ModelState.AddModelError("", "Invalid password reset link.");
+                return View(model);
+            }
+
+            var result = await userManger.ResetPasswordAsync(user, model.Token, model.Password);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("", error.Description);
+                }
+
+                return View(model);
+            }
+
+            return View("ResetPasswordConfirmation");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ConfirmEmail(string? userId, string? token)
+        {
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+            {
+                return View(false);
+            }
+
+            var user = await userManger.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return View(false);
+            }
+
+            var result = await userManger.ConfirmEmailAsync(user, token);
+            return View(result.Succeeded);
+        }
+
         public async Task<IActionResult> signout()
         {
             await signInManager.SignOutAsync();
             return RedirectToAction("Login");
+        }
+
+        private async Task SendVerificationEmailAsync(User user)
+        {
+            var token = await userManger.GenerateEmailConfirmationTokenAsync(user);
+            var callback = Url.Action("ConfirmEmail", "Account", new { userId = user.Id, token }, Request.Scheme);
+            if (string.IsNullOrWhiteSpace(callback))
+            {
+                throw new InvalidOperationException("Could not build the verification link.");
+            }
+
+            var name = WebUtility.HtmlEncode(user.FullName ?? user.UserName ?? "there");
+            var link = WebUtility.HtmlEncode(callback);
+            var body = $"<p>Hello {name}</p>" +
+                       "<p>Verify your email address to complete your registration.</p>" +
+                       $"<p><a href=\"{link}\">Verify email</a></p>";
+
+            await emailService.SendAsync(user.Email!, "Verify your email", body);
+        }
+
+        private async Task SendPasswordResetEmailAsync(User user)
+        {
+            var token = await userManger.GeneratePasswordResetTokenAsync(user);
+            var callback = Url.Action("ResetPassword", "Account", new { email = user.Email, token }, Request.Scheme);
+            if (string.IsNullOrWhiteSpace(callback))
+            {
+                throw new InvalidOperationException("Could not build the password reset link.");
+            }
+
+            var name = WebUtility.HtmlEncode(user.FullName ?? user.UserName ?? "there");
+            var link = WebUtility.HtmlEncode(callback);
+            var body = $"<p>Hello {name}</p>" +
+                       "<p>Use the link below to reset your password. The link expires soon.</p>" +
+                       $"<p><a href=\"{link}\">Reset password</a></p>";
+
+            await emailService.SendAsync(user.Email!, "Reset your password", body);
         }
     }
 }
