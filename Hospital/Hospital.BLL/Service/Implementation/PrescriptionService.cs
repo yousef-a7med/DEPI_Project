@@ -104,7 +104,7 @@ namespace Hospital.BLL.Service.Implementation
                     PatientId = editPrescriptionVM.PatientId
                 };
 
-                prescriptionRepo.Edit(newEditPrescription, oldPrescription?.PrescriptionId ??  editPrescriptionVM.PrescriptionId);
+                prescriptionRepo.Edit(newEditPrescription, oldPrescription?.PrescriptionId ?? editPrescriptionVM.PrescriptionId);
                 return (true, null, editPrescriptionVM);
             }
             catch (Exception ex)
@@ -136,6 +136,7 @@ namespace Hospital.BLL.Service.Implementation
                         Status = p.Status,
                         Instructions = p.Instructions,
                         PatientId = p.PatientId,
+                        PatientName = p.Patient?.User?.FullName ?? p.Patient?.UserName ?? p.PatientId,
                         MedicalRecordId = p.MedicalRecordId
                     }).ToList();
 

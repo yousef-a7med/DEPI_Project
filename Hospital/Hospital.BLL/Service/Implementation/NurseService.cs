@@ -29,17 +29,22 @@ namespace Hospital.BLL.Service.Implementation
 
                 var newNurse = new Nurse
                 {
+                    NurseId = Guid.NewGuid().ToString(),
                     Shift = createNurseVM.Shift,
                     Department = createNurseVM.Department,
-                    LicenseNumber = createNurseVM.LicenseNumber
+                    LicenseNumber = createNurseVM.LicenseNumber,
+                    CreatedOn = DateTime.Now
                 };
 
-                nurseRepo.Create(newNurse);
+                var repoResult = nurseRepo.Create(newNurse);
+                if (repoResult.Item1)
+                    return (false, repoResult.Item2);
+
                 return (true, null);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message);
+                return (false, ex.InnerException?.Message ?? ex.Message);
             }
         }
 
@@ -61,12 +66,15 @@ namespace Hospital.BLL.Service.Implementation
                     LicenseNumber = nurseEntity?.LicenseNumber
                 };
 
-                nurseRepo.Delete(nurseId);
+                var repoResult = nurseRepo.Delete(nurseId);
+                if (repoResult.Item1)
+                    return (false, repoResult.Item2, null);
+
                 return (true, null, deletedNurseVM);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, null);
+                return (false, ex.InnerException?.Message ?? ex.Message, null);
             }
         }
 
@@ -100,12 +108,15 @@ namespace Hospital.BLL.Service.Implementation
                     LicenseNumber = editNurseVM.LicenseNumber
                 };
 
-                nurseRepo.Edit(newEditNurse, oldNurse?.NurseId ?? editNurseVM.NurseId);
+                var repoResult = nurseRepo.Edit(newEditNurse, oldNurse?.NurseId ?? editNurseVM.NurseId);
+                if (repoResult.Item1)
+                    return (false, repoResult.Item2, null);
+
                 return (true, null, editNurseVM);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, null);
+                return (false, ex.InnerException?.Message ?? ex.Message, null);
             }
         }
 
@@ -121,6 +132,7 @@ namespace Hospital.BLL.Service.Implementation
                     .Select(n => new GetAllNurseVM
                     {
                         NurseId = n.NurseId,
+                        FullName = n.User?.FullName ?? n.Department ?? n.NurseId,
                         Shift = n.Shift,
                         Department = n.Department,
                         LicenseNumber = n.LicenseNumber
@@ -161,25 +173,31 @@ namespace Hospital.BLL.Service.Implementation
                         LicenseNumber = nurseVM.LicenseNumber
                     };
 
-                    nurseRepo.Edit(updatedNurse, existingNurse.NurseId);
+                    var repoResult = nurseRepo.Edit(updatedNurse, existingNurse.NurseId);
+                    if (repoResult.Item1)
+                        return (false, repoResult.Item2, new NurseVM());
                 }
                 else
                 {
                     var newNurse = new Nurse
                     {
+                        NurseId = Guid.NewGuid().ToString(),
                         Shift = nurseVM.Shift,
                         Department = nurseVM.Department,
-                        LicenseNumber = nurseVM.LicenseNumber
+                        LicenseNumber = nurseVM.LicenseNumber,
+                        CreatedOn = DateTime.Now
                     };
 
-                    nurseRepo.Create(newNurse);
+                    var repoResult = nurseRepo.Create(newNurse);
+                    if (repoResult.Item1)
+                        return (false, repoResult.Item2, new NurseVM());
                 }
 
                 return (true, null, nurseVM);
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, new NurseVM());
+                return (false, ex.InnerException?.Message ?? ex.Message, new NurseVM());
             }
         }
     }

@@ -18,7 +18,6 @@
         <form asp-controller="Prescription" asp-action="SaveEdit" method="post">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="PrescriptionId" />
-
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             @if (ViewBag.MessageError != null)
@@ -48,14 +47,18 @@
                 </label>
 
                 <label>
-                    Medical Record ID
-                    <input asp-for="MedicalRecordId" placeholder="Enter Medical Record ID" />
+                    Medical Record
+                    <select asp-for="MedicalRecordId" asp-items="ViewBag.MedicalRecords">
+                        <option value="">-- Select Medical Record --</option>
+                    </select>
                     <span asp-validation-for="MedicalRecordId" class="text-danger"></span>
                 </label>
 
                 <label>
-                    Patient ID
-                    <input asp-for="PatientId" placeholder="Enter Patient ID" />
+                    Patient
+                    <select asp-for="PatientId" asp-items="ViewBag.Patients">
+                        <option value="">-- Select Patient --</option>
+                    </select>
                     <span asp-validation-for="PatientId" class="text-danger"></span>
                 </label>
 

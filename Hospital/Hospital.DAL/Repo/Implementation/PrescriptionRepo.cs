@@ -1,9 +1,11 @@
-﻿namespace Hospital.DAL.Repo.Implementation
+﻿using Microsoft.EntityFrameworkCore;
+
+namespace Hospital.DAL.Repo.Implementation
 {
     public class PrescriptionRepo : IPrescriptionRepo
     {
         private readonly HospitalDbContext Db;
-        public PrescriptionRepo( HospitalDbContext Db)
+        public PrescriptionRepo(HospitalDbContext Db)
         {
             this.Db = Db;
         }
@@ -40,7 +42,7 @@
                 oldPrescription.PatientId = newPrescription.PatientId;
 
                 Db.SaveChanges();
-                return (true, null);
+                return (false, null);
             }
             catch (Exception ex)
             {
@@ -52,7 +54,7 @@
         {
             try
             {
-                var result = Db.Prescriptions.Where(filter).ToList();
+                var result = Db.Prescriptions.Include(p => p.Patient).ThenInclude(pt => pt!.User).Where(filter).ToList();
 
                 if (result.Count > 0)
                     return (false, null, result);

@@ -7,7 +7,7 @@ namespace Hospital.DAL.Repo.Implementation
         public MedicationRepo(HospitalDbContext Db)
         {
             this.Db = Db;
-                
+
         }
 
         (bool, string?) IMedicationRepo.Create(Medication medication)
@@ -16,8 +16,8 @@ namespace Hospital.DAL.Repo.Implementation
             {
                 var result = Db.Medications.Add(medication);
                 Db.SaveChanges();
-                
-               // if (result.Entity.medicationsId == 0)
+
+                if (result.Entity.MedicationId == 0)
                     return (true, "Medication Not Added in DB");
 
                 return (false, null);

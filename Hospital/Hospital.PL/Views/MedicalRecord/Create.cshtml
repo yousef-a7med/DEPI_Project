@@ -1,5 +1,4 @@
-﻿
-@using Hospital.BLL.ModelVM.MedicalRecords
+﻿@using Hospital.BLL.ModelVM.MedicalRecords
 @model CreateMedicalRecordVM
 
 @{
@@ -7,70 +6,75 @@
     ViewData["Page"] = "medicalrecords";
 }
 
-<div class="page-head">
-    <div>
-        <h1>Add Medical Record</h1>
-        <p class="muted">Create a new medical record</p>
-    </div>
-    <a asp-action="GetAll" class="btn">Back to Medical Records</a>
-</div>
-
-@if (ViewBag.MessageError != null)
-{
-    <div class="alert alert-danger" role="alert">
-        @ViewBag.MessageError
-    </div>
-}
-
-<section class="card">
-    <form asp-action="SaveCreate" method="post">
-        @Html.AntiForgeryToken()
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-        <div class="form-grid">
-            <div class="form-group">
-                <label asp-for="AppointmentId" class="form-label"></label>
-                <input asp-for="AppointmentId" type="number" class="form-control" placeholder="Enter Appointment ID" />
-                <span asp-validation-for="AppointmentId" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="DoctorId" class="form-label"></label>
-                <input asp-for="DoctorId" class="form-control" placeholder="Enter Doctor ID" />
-                <span asp-validation-for="DoctorId" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="NurseId" class="form-label"></label>
-                <input asp-for="NurseId" class="form-control" placeholder="Enter Nurse ID" />
-                <span asp-validation-for="NurseId" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Symptoms" class="form-label"></label>
-                <textarea asp-for="Symptoms" class="form-control" placeholder="Enter Symptoms"></textarea>
-                <span asp-validation-for="Symptoms" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Diagnosis" class="form-label"></label>
-                <textarea asp-for="Diagnosis" class="form-control" placeholder="Enter Diagnosis"></textarea>
-                <span asp-validation-for="Diagnosis" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="TreatmentPlan" class="form-label"></label>
-                <textarea asp-for="TreatmentPlan" class="form-control" placeholder="Enter Treatment Plan"></textarea>
-                <span asp-validation-for="TreatmentPlan" class="text-danger"></span>
-            </div>
+<main data-page="medicalrecord-create">
+    <div class="page-head">
+        <div>
+            <h1>Add New Medical Record</h1>
+            <p class="muted">Create a new medical record.</p>
         </div>
+    </div>
 
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save Medical Record</button>
-            <a asp-action="GetAll" class="btn">Cancel</a>
-        </div>
-    </form>
-</section>
+    <section class="card">
+        <form asp-controller="MedicalRecord" asp-action="SaveCreate" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            @if (ViewBag.MessageError != null)
+            {
+                <p class="text-danger">@ViewBag.MessageError</p>
+            }
+
+            <div class="form-grid">
+                <label>
+                    Appointment
+                    <select asp-for="AppointmentId" asp-items="ViewBag.Appointments">
+                        <option value="">-- Select Appointment --</option>
+                    </select>
+                    <span asp-validation-for="AppointmentId" class="text-danger"></span>
+                </label>
+
+                <label>
+                    Doctor
+                    <select asp-for="DoctorId" asp-items="ViewBag.Doctors">
+                        <option value="">-- Select Doctor --</option>
+                    </select>
+                    <span asp-validation-for="DoctorId" class="text-danger"></span>
+                </label>
+
+                <label>
+                    Nurse (Optional)
+                    <select asp-for="NurseId" asp-items="ViewBag.Nurses">
+                        <option value="">-- Select Nurse --</option>
+                    </select>
+                    <span asp-validation-for="NurseId" class="text-danger"></span>
+                </label>
+
+                <label class="full">
+                    Symptoms
+                    <textarea asp-for="Symptoms" placeholder="Enter Symptoms"></textarea>
+                    <span asp-validation-for="Symptoms" class="text-danger"></span>
+                </label>
+
+                <label class="full">
+                    Diagnosis
+                    <textarea asp-for="Diagnosis" placeholder="Enter Diagnosis"></textarea>
+                    <span asp-validation-for="Diagnosis" class="text-danger"></span>
+                </label>
+
+                <label class="full">
+                    Treatment Plan
+                    <textarea asp-for="TreatmentPlan" placeholder="Enter Treatment Plan"></textarea>
+                    <span asp-validation-for="TreatmentPlan" class="text-danger"></span>
+                </label>
+            </div>
+
+            <div class="dialog-actions">
+                <a asp-controller="MedicalRecord" asp-action="GetAll" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Medical Record</button>
+            </div>
+        </form>
+    </section>
+</main>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

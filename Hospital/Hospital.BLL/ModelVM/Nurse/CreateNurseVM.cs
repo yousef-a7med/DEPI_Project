@@ -13,9 +13,6 @@ namespace Hospital.BLL.ModelVM.Nurse
         [Required, MaxLength(50)]
         public string LicenseNumber { get; set; }
 
-        [Required]
-        public string UserID { get; set; }
+        public string? UserID { get; set; }
     }
 }
-
-

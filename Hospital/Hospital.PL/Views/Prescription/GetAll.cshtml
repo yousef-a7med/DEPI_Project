@@ -38,7 +38,7 @@
                         <th>Status</th>
                         <th>Instructions</th>
                         <th>Medical Record ID</th>
-                        <th>Patient ID</th>
+                        <th>Patient</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -54,7 +54,7 @@
                                 <td class="rx-status">@item.Status</td>
                                 <td class="rx-search">@item.Instructions</td>
                                 <td class="rx-search">@item.MedicalRecordId</td>
-                                <td class="rx-search">@item.PatientId</td>
+                                <td class="rx-search">@item.PatientName</td>
                                 <td>
                                     <div class="dialog-actions">
                                         <a asp-controller="PrescriptionItems" asp-action="Index" asp-route-prescriptionId="@item.PrescriptionId" class="btn btn-ghost">Items</a>

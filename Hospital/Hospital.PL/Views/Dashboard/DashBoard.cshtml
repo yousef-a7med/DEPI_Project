@@ -4,36 +4,177 @@
     var adminName = ViewData["FullName"]?.ToString() ?? User.Identity?.Name ?? "Admin";
 }
 
+<style>
+    .ring-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 16px;
+        margin: 18px 0 22px;
+    }
+
+    .ring-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 18px 20px;
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+        .ring-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        }
+
+    .ring-wrap {
+        position: relative;
+        width: 72px;
+        height: 72px;
+        flex-shrink: 0;
+    }
+
+        .ring-wrap svg {
+            width: 72px;
+            height: 72px;
+            transform: rotate(-90deg);
+        }
+
+    .ring-bg {
+        fill: none;
+        stroke: #eef2f7;
+        stroke-width: 7;
+    }
+
+    .ring-progress {
+        fill: none;
+        stroke-width: 7;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.6s ease;
+    }
+
+    .ring-value {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .ring-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+        .ring-meta strong {
+            font-size: 0.96rem;
+            color: #0f172a;
+        }
+
+        .ring-meta small {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+</style>
+
 <div class="page-head">
     <div>
-        <h1>Welcome , <span data-bind="fullName">@adminName</span></h1>
+        <h1>Welcome, <span data-bind="fullName">@adminName</span></h1>
+        <p class="muted">Live overview of your hospital operations.</p>
     </div>
 </div>
 
 <div class="stats" data-detail="/dashboard/stats">
-    <div class="stat s-blue"><strong data-bind="totalPatients" data-type="number">-</strong><span>Total patients</span></div>
-    <div class="stat s-green"><strong data-bind="todaysAppointments" data-type="number">-</strong><span>Today's appointments</span></div>
-    <div class="stat s-purple"><strong data-bind="activeDoctors" data-type="number">-</strong><span>Active doctors</span></div>
-    <div class="stat s-red"><strong data-bind="revenueThisMonth" data-type="money">-</strong><span>Revenue this month</span></div>
-    <div class="stat s-teal"><strong data-bind="totalNurses" data-type="number">--</strong><span>Total nurses</span></div>
-    <div class="stat s-amber"><strong data-bind="totalPrescriptions" data-type="number">--</strong><span>Total prescriptions</span></div>
-    <div class="stat s-purple">
+    <a class="stat s-blue" href="/Patient/GetAll" style="text-decoration:none;color:inherit;">
+        <strong data-bind="totalPatients" data-type="number">-</strong>
+        <span>Total patients</span>
+    </a>
+    <a class="stat s-green" href="/Appointment/GetAll" style="text-decoration:none;color:inherit;">
+        <strong data-bind="totalAppointments" data-type="number">-</strong>
+        <span>Total appointments</span>
+    </a>
+    <a class="stat s-purple" href="/Doctor/GetAll" style="text-decoration:none;color:inherit;">
+        <strong data-bind="totalDoctors" data-type="number">-</strong>
+        <span>Total doctors</span>
+    </a>
+    <a class="stat s-teal" href="/Nurse/GetAll" style="text-decoration:none;color:inherit;">
+        <strong data-bind="totalNurses" data-type="number">-</strong>
+        <span>Total nurses</span>
+    </a>
+    <a class="stat s-amber" href="/Prescription/GetAll" style="text-decoration:none;color:inherit;">
+        <strong data-bind="totalPrescriptions" data-type="number">-</strong>
+        <span>Total prescriptions</span>
+    </a>
+    <a class="stat s-purple" href="/MedicalRecord/GetAll" style="text-decoration:none;color:inherit;">
         <strong data-bind="totalMedicalRecords" data-type="number">-</strong>
-        <span>Total Medical Records</span>            
-    </div>
+        <span>Total medical records</span>
+    </a>
 </div>
-     <a class="stat s-blue" href="/Medication/GetAll" style="display:block;text-decoration:none;color:inherit;">
-         <strong data-bind="totalMedications" data-type="number">-</strong><span>Medications</span>
-     </a>
-     <a class="stat s-amber" href="/Medication/GetAll" style="display:block;text-decoration:none;color:inherit;">
-         <strong data-bind="lowStockMedications" data-type="number">-</strong><span>Low stock medications</span>
-     </a>
-     <a class="stat s-red" href="/Medication/GetAll" style="display:block;text-decoration:none;color:inherit;">
-         <strong data-bind="expiredMedications" data-type="number">-</strong><span>Expired medications</span>
-     </a>
-     <a class="stat s-purple" href="/Prescription/GetAll" style="display:block;text-decoration:none;color:inherit;">
-         <strong data-bind="totalPrescriptionItems" data-type="number">-</strong><span>Prescription items</span>
- </a>
+
+<div class="ring-grid">
+    <a class="ring-card" href="/Medication/GetAll">
+        <div class="ring-wrap">
+            <svg viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="32"></circle>
+                <circle id="ringMedications" class="ring-progress" cx="40" cy="40" r="32" stroke="#2563eb"></circle>
+            </svg>
+            <span id="valMedications" class="ring-value">-</span>
+        </div>
+        <div class="ring-meta">
+            <strong>Medications</strong>
+            <small>Total in inventory</small>
+        </div>
+    </a>
+
+    <a class="ring-card" href="/Medication/GetAll">
+        <div class="ring-wrap">
+            <svg viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="32"></circle>
+                <circle id="ringLowStock" class="ring-progress" cx="40" cy="40" r="32" stroke="#f59e0b"></circle>
+            </svg>
+            <span id="valLowStock" class="ring-value">-</span>
+        </div>
+        <div class="ring-meta">
+            <strong>Low Stock</strong>
+            <small>Need restock (&le; 50)</small>
+        </div>
+    </a>
+
+    <a class="ring-card" href="/Medication/GetAll">
+        <div class="ring-wrap">
+            <svg viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="32"></circle>
+                <circle id="ringExpired" class="ring-progress" cx="40" cy="40" r="32" stroke="#dc2626"></circle>
+            </svg>
+            <span id="valExpired" class="ring-value">-</span>
+        </div>
+        <div class="ring-meta">
+            <strong>Expired</strong>
+            <small>Past expiry date</small>
+        </div>
+    </a>
+
+    <a class="ring-card" href="/Prescription/GetAll">
+        <div class="ring-wrap">
+            <svg viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="32"></circle>
+                <circle id="ringRxItems" class="ring-progress" cx="40" cy="40" r="32" stroke="#7c3aed"></circle>
+            </svg>
+            <span id="valRxItems" class="ring-value">-</span>
+        </div>
+        <div class="ring-meta">
+            <strong>Prescription Items</strong>
+            <small>Total prescribed items</small>
+        </div>
+    </a>
+</div>
 
 <div class="grid-2">
     <section class="card">
@@ -45,3 +186,40 @@
         <ul class="list" data-endpoint="/dashboard/activity" data-item='{message} <span class="muted">{time|datetime}</span>' data-empty="No activity yet."></ul>
     </section>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var circumference = 2 * Math.PI * 32;
+
+            function setRing(circleId, valueId, value, total) {
+                var circle = document.getElementById(circleId);
+                var label = document.getElementById(valueId);
+                var num = Number(value) || 0;
+                var denom = Number(total) || 0;
+                var ratio = denom > 0 ? Math.min(1, num / denom) : (num > 0 ? 1 : 0);
+
+                if (label) {
+                    label.textContent = String(num);
+                }
+                if (circle) {
+                    circle.setAttribute("stroke-dasharray", String(circumference));
+                    circle.setAttribute("stroke-dashoffset", String(circumference * (1 - ratio)));
+                }
+            }
+
+            fetch("/dashboard/stats")
+                .then(function (res) { return res.ok ? res.json() : null; })
+                .then(function (data) {
+                    if (!data) return;
+
+                    var medsTotal = Number(data.totalMedications) || 0;
+                    setRing("ringMedications", "valMedications", medsTotal, medsTotal || 1);
+                    setRing("ringLowStock", "valLowStock", data.lowStockMedications, medsTotal || 1);
+                    setRing("ringExpired", "valExpired", data.expiredMedications, medsTotal || 1);
+                    setRing("ringRxItems", "valRxItems", data.totalPrescriptionItems, Number(data.totalPrescriptions) || Number(data.totalPrescriptionItems) || 1);
+                })
+                .catch(function () { });
+        })();
+    </script>
+}

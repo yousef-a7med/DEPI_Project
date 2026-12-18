@@ -16,10 +16,14 @@ namespace Hospital.PL.Controllers
         [HttpGet]
         public IActionResult GetAll()
         {
+            if (TempData["MessageError"] is string tempErr)
+                ViewBag.MessageError = tempErr;
+
             var result = _nurseService.GetAll();
             if (!result.Item1)
             {
-                ViewBag.MessageError = result.Item2;
+                if (ViewBag.MessageError == null)
+                    ViewBag.MessageError = result.Item2;
                 return View(new List<GetAllNurseVM>());
             }
 
@@ -96,7 +100,7 @@ namespace Hospital.PL.Controllers
             {
                 var result = _nurseService.Delete(id);
                 if (!result.Item1)
-                    ViewBag.MessageError = result.Item2;
+                    TempData["MessageError"] = result.Item2;
             }
 
             return RedirectToAction("GetAll");

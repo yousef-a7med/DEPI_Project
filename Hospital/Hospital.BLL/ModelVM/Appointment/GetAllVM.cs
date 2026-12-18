@@ -9,7 +9,10 @@
         public string Status { get; set; }
         public string PatientName { get; set; }
         public string DoctorName { get; set; }
-
-        public DateTime CreatedOn { get; set; } 
+        public string? PatientId { get; set; }
+        public string? DoctorId { get; set; }
+        public string? NurseId { get; set; }
+        public string? Notes { get; set; }
+        public DateTime CreatedOn { get; set; }
     }
 }

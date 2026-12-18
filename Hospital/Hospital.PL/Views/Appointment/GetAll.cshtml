@@ -1,5 +1,4 @@
-﻿
-@using Hospital.BLL.ModelVM.Appointments
+﻿@using Hospital.BLL.ModelVM.Appointments
 @model List<GetAllAppointmentVM>
 
 @{
@@ -7,81 +6,146 @@
     ViewData["Page"] = "appointments";
 }
 
-<div class="page-head">
-    <div>
-        <h1>Appointments</h1>
-    </div>
-    <a asp-action="Create" class="btn btn-primary">+ Add Appointment</a>
-</div>
+<main data-page="appointments">
 
-<section class="card">
-    <div class="toolbar">
-        <input type="search" placeholder="Search By" aria-label="Search appointments" data-table="appointmentsTable" />
+    <div class="page-head">
+        <div>
+            <h1>Appointments</h1>
+            <p class="muted">Manage scheduled appointments, times and statuses.</p>
+        </div>
 
-        <select aria-label="Status" data-table="appointmentsTable" data-col="5">
-            <option value="">All Status</option>
-            <option value="Pending">Pending</option>
-            <option value="Confirmed">Confirmed</option>
-            <option value="Completed">Completed</option>
-            <option value="Cancelled">Cancelled</option>
-        </select>
+        <a asp-controller="Appointment"
+           asp-action="Create"
+           class="btn btn-primary">
+            + Add Appointment
+        </a>
     </div>
 
-    <div class="table-wrap">
-        <table id="appointmentsTable">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Appointment Date</th>
-                    <th>Start Time</th>
-                    <th>End Time</th>
-                    <th>Patient Name</th>
-                    <th>Status</th>
-                    <th>Doctor Name</th>
-                    <th>Created On</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
+    <section class="card">
 
-            <tbody>
-                @if (Model != null && Model.Any())
-                {
-                    var index = 1;
+        @if (ViewBag.MessageError != null && ViewBag.MessageError.ToString() != "There is no Data :(")
+        {
+            <p class="text-danger">@ViewBag.MessageError</p>
+        }
 
-                    foreach (var a in Model)
+        @if (TempData["MessageError"] != null)
+        {
+            <p class="text-danger">@TempData["MessageError"]</p>
+        }
+
+        <div class="toolbar">
+            <input type="search"
+                   id="searchAppointment"
+                   placeholder="Search by patient or doctor name"
+                   aria-label="Search appointments" />
+
+            <select id="filterStatus" aria-label="Filter by status">
+                <option value="">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table id="appointmentsTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Appointment Date</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Patient Name</th>
+                        <th>Status</th>
+                        <th>Doctor Name</th>
+                        <th>Created On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        var index = 1;
+                        foreach (var a in Model)
+                        {
+                            <tr>
+                                <td>@index</td>
+                                <td>@a.AppointmentDate.ToString("yyyy-MM-dd")</td>
+                                <td>@a.StartTime.ToString("HH:mm")</td>
+                                <td>@a.EndTime.ToString("HH:mm")</td>
+                                <td class="appt-search">@a.PatientName</td>
+                                <td class="appt-status">@a.Status</td>
+                                <td class="appt-search">@a.DoctorName</td>
+                                <td>@a.CreatedOn.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <div class="dialog-actions">
+                                        <a asp-controller="Appointment"
+                                           asp-action="Edit"
+                                           asp-route-id="@a.AppointmentId"
+                                           class="btn btn-primary">
+                                            Edit
+                                        </a>
+
+                                        <form asp-controller="Appointment"
+                                              asp-action="Delete"
+                                              asp-route-appointmentID="@a.AppointmentId"
+                                              method="post"
+                                              onsubmit="return confirm('Delete this appointment?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-ghost">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                    else
                     {
                         <tr>
-                            <td>@index</td>
-                            <td>@a.AppointmentDate.ToString("yyyy-MM-dd")</td>
-                            <td>@a.StartTime.ToString("HH:mm")</td>
-                            <td>@a.EndTime.ToString("HH:mm")</td>
-                            <td>@a.PatientName</td>
-                            <td>@a.Status</td>
-                            <td>@a.DoctorName</td>
-                            <td>@a.CreatedOn.ToString("yyyy-MM-dd")</td>
-                            <td class="row-actions">
-                                <a asp-action="Edit" asp-route-id="@a.AppointmentId">Edit</a>
-
-                                <form asp-action="Delete"
-                                      asp-route-appointmentID="@a.AppointmentId"
-                                      method="post" style="display:inline;">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="danger"
-                                            onclick="return confirm('Delete this appointment?');">
-                                        Delete
-                                    </button>
-                                </form>
-                            </td>
+                            <td colspan="9">No appointments found.</td>
                         </tr>
-
-                        index++;
                     }
-                }
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
 
-        <p class="empty" @(Model != null && Model.Any() ? "hidden" : "")>
-            No appointments found.
-        </p>
-    </div>
-</section>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        (function () {
+            var searchInput = document.getElementById("searchAppointment");
+            var statusSelect = document.getElementById("filterStatus");
+            var rows = document.querySelectorAll("#appointmentsTable tbody tr");
+
+            function filterAppointments() {
+                var q = (searchInput ? searchInput.value : "").toLowerCase();
+                var st = (statusSelect ? statusSelect.value : "").toLowerCase();
+
+                rows.forEach(function (row) {
+                    var statusEl = row.querySelector(".appt-status");
+                    if (!statusEl) return;
+
+                    var searchText = Array.from(row.querySelectorAll(".appt-search"))
+                        .map(function (el) { return el.textContent || ""; })
+                        .join(" ")
+                        .toLowerCase();
+                    var status = (statusEl.textContent || "").toLowerCase();
+
+                    var matchesSearch = searchText.includes(q);
+                    var matchesStatus = !st || status === st;
+
+                    row.style.display = (matchesSearch && matchesStatus) ? "" : "none";
+                });
+            }
+
+            if (searchInput) searchInput.addEventListener("input", filterAppointments);
+            if (statusSelect) statusSelect.addEventListener("change", filterAppointments);
+        })();
+    </script>
+}

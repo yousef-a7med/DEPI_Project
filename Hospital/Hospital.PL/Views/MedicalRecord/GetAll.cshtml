@@ -1,5 +1,4 @@
-﻿
-@using Hospital.BLL.ModelVM.MedicalRecords
+﻿@using Hospital.BLL.ModelVM.MedicalRecords
 @model List<GetAllMedicalRecordVM>
 
 @{
@@ -7,71 +6,130 @@
     ViewData["Page"] = "medicalrecords";
 }
 
-<div class="page-head">
-    <div>
-        <h1>Medical Records</h1>
+<main data-page="medicalrecords">
+
+    <div class="page-head">
+        <div>
+            <h1>Medical Records</h1>
+            <p class="muted">Manage patient medical records, diagnoses and treatment plans.</p>
+        </div>
+
+        <a asp-controller="MedicalRecord"
+           asp-action="Create"
+           class="btn btn-primary">
+            + Add Medical Record
+        </a>
     </div>
-    <a asp-action="Create" class="btn btn-primary">+ Add Medical Record</a>
-</div>
 
-<section class="card">
-    <div class="toolbar">
-        <input type="search" placeholder="Search By" aria-label="Search medical records" data-table="medicalRecordsTable" />
-    </div>
+    <section class="card">
 
-    <div class="table-wrap">
-        <table id="medicalRecordsTable">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Medical Record ID</th>
-                    <th>Appointment ID</th>
-                    <th>Diagnosis</th>
-                    <th>Doctor ID</th>
-                    <th>Created At</th>
-                    <th>Created On</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
+        @if (ViewBag.MessageError != null && ViewBag.MessageError.ToString() != "There is no Data :(")
+        {
+            <p class="text-danger">@ViewBag.MessageError</p>
+        }
 
-            <tbody>
-                @if (Model != null && Model.Any())
-                {
-                    var index = 1;
+        @if (TempData["MessageError"] != null)
+        {
+            <p class="text-danger">@TempData["MessageError"]</p>
+        }
 
-                    foreach (var r in Model)
+        <div class="toolbar">
+            <input type="search"
+                   id="searchMedicalRecord"
+                   placeholder="Search by diagnosis, doctor name or appointment ID"
+                   aria-label="Search medical records" />
+        </div>
+
+        <div class="table-wrap">
+            <table id="medicalRecordsTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Medical Record ID</th>
+                        <th>Appointment ID</th>
+                        <th>Diagnosis</th>
+                        <th>Doctor</th>
+                        <th>Created At</th>
+                        <th>Created On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        var index = 1;
+                        foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>@index</td>
+                                <td class="mr-search">@r.MedicalRecordId</td>
+                                <td class="mr-search">@r.AppointmentId</td>
+                                <td class="mr-search">@r.Diagnosis</td>
+                                <td class="mr-search">@r.DoctorName</td>
+                                <td>@r.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                <td>@r.CreatedOn.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <div class="dialog-actions">
+                                        <a asp-controller="MedicalRecord"
+                                           asp-action="Edit"
+                                           asp-route-id="@r.MedicalRecordId"
+                                           class="btn btn-primary">
+                                            Edit
+                                        </a>
+
+                                        <form asp-controller="MedicalRecord"
+                                              asp-action="Delete"
+                                              asp-route-recordID="@r.MedicalRecordId"
+                                              method="post"
+                                              onsubmit="return confirm('Delete this medical record?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-ghost">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                    else
                     {
                         <tr>
-                            <td>@index</td>
-                            <td>@r.MedicalRecordId</td>
-                            <td>@r.AppointmentId</td>
-                            <td>@r.Diagnosis</td>
-                            <td>@r.DoctorId</td>
-                            <td>@r.CreatedAt.ToString("yyyy-MM-dd")</td>
-                            <td>@r.CreatedOn.ToString("yyyy-MM-dd")</td>
-                            <td class="row-actions">
-                                <a asp-action="Edit" asp-route-id="@r.MedicalRecordId">Edit</a>
-
-                                <form asp-action="Delete"
-                                      asp-route-recordID="@r.MedicalRecordId"
-                                      method="post" style="display:inline;">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="danger"
-                                            onclick="return confirm('Delete this medical record?');">
-                                        Delete
-                                    </button>
-                                </form>
-                            </td>
+                            <td colspan="8">No medical records found.</td>
                         </tr>
-
-                        index++;
                     }
-                }
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
 
-        <p class="empty" @(Model != null && Model.Any() ? "hidden" : "")>
-            No medical records found.
-        </p>
-    </div>
-</section>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        (function () {
+            var searchInput = document.getElementById("searchMedicalRecord");
+            var rows = document.querySelectorAll("#medicalRecordsTable tbody tr");
+
+            function filterRecords() {
+                var q = (searchInput instanceof HTMLInputElement ? searchInput.value : "").toLowerCase();
+
+                rows.forEach(function (row) {
+                    if (!(row instanceof HTMLTableRowElement)) return;
+                    var cells = row.querySelectorAll(".mr-search");
+                    if (!cells.length) return;
+
+                    var text = Array.from(cells)
+                        .map(function (el) { return el.textContent || ""; })
+                        .join(" ")
+                        .toLowerCase();
+
+                    row.style.display = text.includes(q) ? "" : "none";
+                });
+            }
+
+            if (searchInput) searchInput.addEventListener("input", filterRecords);
+        })();
+    </script>
+}

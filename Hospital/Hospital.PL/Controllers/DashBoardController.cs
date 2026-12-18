@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+
 namespace Hospital.PL.Controllers
 {
     [Authorize(Roles = "Admin")]
@@ -10,19 +11,28 @@ namespace Hospital.PL.Controllers
         private readonly IMedicationService _medicationService;
         private readonly IPrescriptionItemService _prescriptionItemService;
         private readonly IPatientService _patientService;
+        private readonly IDoctorService _doctorService;
         private readonly IPrescriptionService _prescriptionService;
         private readonly INurseService _nurseService;
         private readonly UserManager<User> _userManager;
         private readonly IAppointmentService _appointmentService;
         private readonly IMedicalRecordService _medicalRecordService;
 
-
-        public DashBoardController(IPatientService patientService, IPrescriptionService prescriptionService, IMedicationService medicationService, IPrescriptionItemService prescriptionItemService,
-    INurseService nurseService, UserManager<User> userManager, IAppointmentService appointmentService, IMedicalRecordService medicalRecordService)
+        public DashBoardController(
+            IPatientService patientService,
+            IDoctorService doctorService,
+            IPrescriptionService prescriptionService,
+            IMedicationService medicationService,
+            IPrescriptionItemService prescriptionItemService,
+            INurseService nurseService,
+            UserManager<User> userManager,
+            IAppointmentService appointmentService,
+            IMedicalRecordService medicalRecordService)
         {
             _medicationService = medicationService;
             _prescriptionItemService = prescriptionItemService;
             _patientService = patientService;
+            _doctorService = doctorService;
             _prescriptionService = prescriptionService;
             _nurseService = nurseService;
             _userManager = userManager;
@@ -66,26 +76,24 @@ namespace Hospital.PL.Controllers
             var medications = _medicationService.GetAll().Item3 ?? new();
             var prescriptionItems = _prescriptionItemService.GetAll().Item3 ?? new();
             var today = DateTime.Today;
-            var patientsResult = _patientService.GetAll();
-            var totalPatients = patientsResult.Item3?.Count ?? 0;
-            var nursesResult = _nurseService.GetAll();
-            var totalNurses = nursesResult.Item3?.Count ?? 0;
-            var prescriptionsResult = _prescriptionService.GetAll();
-            var totalPrescriptions = prescriptionsResult.Item3?.Count ?? 0;
-            var appointmentsResult = _appointmentService.GetAll();
-            var totalAppointments = appointmentsResult.Item3?.Count ?? 0;
-            var medicalRecordsResult = _medicalRecordService.GetAll();
-            var totalMedicalRecords = medicalRecordsResult.Item3?.Count ?? 0;
 
-
+            var totalPatients = _patientService.GetAll().Item3?.Count ?? 0;
+            var totalDoctors = _doctorService.GetAll().Item3?.Count ?? 0;
+            var totalNurses = _nurseService.GetAll().Item3?.Count ?? 0;
+            var totalAppointments = _appointmentService.GetAll().Item3?.Count ?? 0;
+            var totalPrescriptions = _prescriptionService.GetAll().Item3?.Count ?? 0;
+            var totalMedicalRecords = _medicalRecordService.GetAll().Item3?.Count ?? 0;
 
             return Json(new
             {
-                totalPatients = totalPatients,
-                totalNurses = totalNurses,
-                totalPrescriptions = totalPrescriptions,
-                todaysAppointments = 0,
-                activeDoctors = 0,
+                totalPatients,
+                totalAppointments,
+                todaysAppointments = totalAppointments,
+                totalDoctors,
+                activeDoctors = totalDoctors,
+                totalNurses,
+                totalPrescriptions,
+                totalMedicalRecords,
                 revenueThisMonth = 0,
                 totalMedications = medications.Count,
                 lowStockMedications = medications.Count(m => m.StockQuantity <= LowStockThreshold),
@@ -123,17 +131,10 @@ namespace Hospital.PL.Controllers
             var activities = patients
                 .OrderByDescending(p => p.CreatedOn)
                 .Take(5)
-                .Select(p =>
+                .Select(p => new
                 {
-                    var displayName = !string.IsNullOrWhiteSpace(p.UserName)
-                        ? p.UserName
-                        : p.UserName;
-
-                    return new
-                    {
-                        message = $"Patient {displayName} registered",
-                        time = p.CreatedOn
-                    };
+                    message = $"Patient {p.UserName} registered",
+                    time = p.CreatedOn
                 })
                 .ToList();
 

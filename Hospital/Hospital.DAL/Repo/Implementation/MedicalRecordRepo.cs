@@ -1,4 +1,6 @@
 ﻿
+using Microsoft.EntityFrameworkCore;
+
 namespace Hospital.DAL.Repo.Implementation
 {
     public class MedicalRecordRepo : IMedicalRecordRepo
@@ -6,7 +8,7 @@ namespace Hospital.DAL.Repo.Implementation
         private readonly HospitalDbContext Db;
         public MedicalRecordRepo(HospitalDbContext Db)
         {
-                this.Db = Db;
+            this.Db = Db;
         }
 
         (bool, string?) IMedicalRecordRepo.Create(MedicalRecord medicalRecord)
@@ -16,22 +18,22 @@ namespace Hospital.DAL.Repo.Implementation
                 var result = Db.MedicalRecords.Add(medicalRecord);
                 Db.SaveChanges();
 
-                if (result.Entity.MedicalRecordId == 0) 
+                if (result.Entity.MedicalRecordId == 0)
                     return (true, "Medical Record Not Added in DB");
 
                 return (false, null);
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (true, ex.InnerException?.Message ?? ex.Message);
             }
         }
 
-        (bool, string?) IMedicalRecordRepo.Delete(int recordID) 
+        (bool, string?) IMedicalRecordRepo.Delete(int recordID)
         {
             try
             {
-                var record = Db.MedicalRecords.FirstOrDefault(p => p.MedicalRecordId == recordID); 
+                var record = Db.MedicalRecords.FirstOrDefault(p => p.MedicalRecordId == recordID);
 
                 if (record == null)
                     return (true, "Medical Record is not Found in DB");
@@ -43,21 +45,21 @@ namespace Hospital.DAL.Repo.Implementation
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (true, ex.InnerException?.Message ?? ex.Message);
             }
         }
 
-        (bool, string?) IMedicalRecordRepo.Edit(MedicalRecord newRecord, int oldRecordID) 
+        (bool, string?) IMedicalRecordRepo.Edit(MedicalRecord newRecord, int oldRecordID)
         {
             try
             {
-                var oldRecord = Db.MedicalRecords.Where(a => a.MedicalRecordId == oldRecordID).FirstOrDefault(); 
+                var oldRecord = Db.MedicalRecords.Where(a => a.MedicalRecordId == oldRecordID).FirstOrDefault();
 
                 if (oldRecord == null)
                     return (true, "There is no medical record in DB");
 
-                
-                oldRecord.Diagnosis = newRecord.Diagnosis; 
+
+                oldRecord.Diagnosis = newRecord.Diagnosis;
                 oldRecord.TreatmentPlan = newRecord.TreatmentPlan;
 
                 Db.SaveChanges();
@@ -66,7 +68,7 @@ namespace Hospital.DAL.Repo.Implementation
             }
             catch (Exception ex)
             {
-                return (true, ex.Message);
+                return (true, ex.InnerException?.Message ?? ex.Message);
             }
         }
 
@@ -74,7 +76,7 @@ namespace Hospital.DAL.Repo.Implementation
         {
             try
             {
-                var result = Db.MedicalRecords.Where(filter).ToList();
+                var result = Db.MedicalRecords.Include(m => m.Doctor).ThenInclude(d => d!.User).Where(filter).ToList();
                 if (result.Count > 0)
                     return (false, null, result);
                 return (true, "There is no Data", null);
@@ -89,7 +91,7 @@ namespace Hospital.DAL.Repo.Implementation
         {
             try
             {
-                var result = Db.MedicalRecords.ToList();
+                var result = Db.MedicalRecords.Include(m => m.Doctor).ThenInclude(d => d!.User).ToList();
                 if (result.Count > 0)
                     return (false, null, result);
                 return (true, "There is no Data", null);
@@ -100,11 +102,11 @@ namespace Hospital.DAL.Repo.Implementation
             }
         }
 
-        (bool, string?, MedicalRecord?) IMedicalRecordRepo.GetByID(int recordID) 
+        (bool, string?, MedicalRecord?) IMedicalRecordRepo.GetByID(int recordID)
         {
             try
             {
-                var record = Db.MedicalRecords.FirstOrDefault(u => u.MedicalRecordId == recordID); 
+                var record = Db.MedicalRecords.FirstOrDefault(u => u.MedicalRecordId == recordID);
                 if (record == null)
                     return (true, "Medical Record is not Found in DB", null);
 

@@ -8,6 +8,6 @@
         public string? Status { get; set; }
         public string? Instructions { get; set; }
         public string? PatientId { get; set; }
-        
+        public string? PatientName { get; set; }
     }
 }

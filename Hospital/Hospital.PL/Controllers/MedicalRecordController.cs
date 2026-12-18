@@ -1,8 +1,8 @@
-﻿
-using Hospital.BLL.ModelVM.MedicalRecords;
+﻿using Hospital.BLL.ModelVM.MedicalRecords;
 using Hospital.BLL.Service.Abstraction;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Hospital.PL.Controllers
 {
@@ -10,10 +10,43 @@ namespace Hospital.PL.Controllers
     public class MedicalRecordController : Controller
     {
         private readonly IMedicalRecordService medicalRecordService;
+        private readonly IAppointmentService appointmentService;
+        private readonly IDoctorService doctorService;
+        private readonly INurseService nurseService;
 
-        public MedicalRecordController(IMedicalRecordService medicalRecordService)
+        public MedicalRecordController(
+            IMedicalRecordService medicalRecordService,
+            IAppointmentService appointmentService,
+            IDoctorService doctorService,
+            INurseService nurseService)
         {
             this.medicalRecordService = medicalRecordService;
+            this.appointmentService = appointmentService;
+            this.doctorService = doctorService;
+            this.nurseService = nurseService;
+        }
+
+        private void PopulateDropdowns()
+        {
+            var appointments = appointmentService.GetAll().Item3 ?? new();
+            var doctors = doctorService.GetAll().Item3 ?? new();
+            var nurses = nurseService.GetAll().Item3 ?? new();
+
+            ViewBag.Appointments = new SelectList(
+                appointments.Select(a => new
+                {
+                    Value = a.AppointmentId,
+                    Text = $"#{a.AppointmentId} - {a.PatientName} ({a.AppointmentDate:yyyy-MM-dd})"
+                }),
+                "Value", "Text");
+
+            ViewBag.Doctors = new SelectList(
+                doctors.Select(d => new { Value = d.DoctorId, Text = string.IsNullOrWhiteSpace(d.FullName) ? d.Specialization : d.FullName }),
+                "Value", "Text");
+
+            ViewBag.Nurses = new SelectList(
+                nurses.Select(n => new { Value = n.NurseId, Text = string.IsNullOrWhiteSpace(n.FullName) ? (n.Department ?? n.NurseId) : n.FullName }),
+                "Value", "Text");
         }
 
         public IActionResult GetAll()
@@ -29,6 +62,7 @@ namespace Hospital.PL.Controllers
         [HttpGet]
         public IActionResult Create()
         {
+            PopulateDropdowns();
             return View(new CreateMedicalRecordVM());
         }
 
@@ -37,13 +71,17 @@ namespace Hospital.PL.Controllers
         public IActionResult SaveCreate(CreateMedicalRecordVM medicalRecordVM)
         {
             if (!ModelState.IsValid)
+            {
+                PopulateDropdowns();
                 return View("Create", medicalRecordVM);
+            }
 
             var result = medicalRecordService.Create(medicalRecordVM);
 
             if (!result.Item1)
             {
                 ViewBag.MessageError = result.Item2;
+                PopulateDropdowns();
                 return View("Create", medicalRecordVM);
             }
 
@@ -75,6 +113,7 @@ namespace Hospital.PL.Controllers
                 NurseId = null
             };
 
+            PopulateDropdowns();
             return View(vm);
         }
 
@@ -83,13 +122,17 @@ namespace Hospital.PL.Controllers
         public IActionResult SaveEdit(EditMedicalRecordVM medicalRecordVM)
         {
             if (!ModelState.IsValid)
+            {
+                PopulateDropdowns();
                 return View("Edit", medicalRecordVM);
+            }
 
             var result = medicalRecordService.Edit(medicalRecordVM);
 
             if (!result.Item1)
             {
                 ViewBag.MessageError = result.Item2;
+                PopulateDropdowns();
                 return View("Edit", medicalRecordVM);
             }
 
