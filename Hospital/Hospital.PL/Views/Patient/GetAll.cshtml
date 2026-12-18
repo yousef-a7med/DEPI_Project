@@ -5,6 +5,7 @@
 @{
     ViewData["Title"] = "Patients";
     ViewData["Page"] = "patients";
+    var errorMessage = TempData["MessageError"] as string ?? ViewBag.MessageError as string;
 }
 
 <div class="page-head">
@@ -13,6 +14,11 @@
     </div>
     <a asp-action="Create" class="btn btn-primary">+ Add Patient</a>
 </div>
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
 
 <section class="card">
     <div class="toolbar">
@@ -61,8 +67,9 @@
                             <td>@(string.IsNullOrWhiteSpace(p.Allergies) ? "-" : p.Allergies)</td>
                             <td class="row-actions">
                                 <a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
-                                <form asp-action="Delete" asp-route-patientID="@p.Id" method="post" style="display:inline;">
+                                <form asp-action="Delete" asp-controller="Patient" method="post" style="display:inline;">
                                     @Html.AntiForgeryToken()
+                                    <input type="hidden" name="patientID" value="@p.Id" />
                                     <button type="submit" class="danger" onclick="return confirm('Delete this record?');">Delete</button>
                                 </form>
                             </td>

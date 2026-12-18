@@ -31,7 +31,7 @@
             --shadow: 0 10px 24px -12px rgba(11, 37, 58, 0.16);
         }
 
-        - {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
@@ -145,17 +145,23 @@
             position: absolute;
             right: 0;
             top: calc(100% + 8px);
-            min-width: 220px;
+            width: 225px;
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-md);
             box-shadow: var(--shadow);
             padding: 6px;
             z-index: 50;
+            flex-direction: column;
+            gap: 2px;
         }
 
         .profile-dropdown.open .dropdown-menu {
-            display: block;
+            display: flex;
+        }
+
+        .dropdown-menu form {
+            width: 100%;
         }
 
         .dropdown-item {
