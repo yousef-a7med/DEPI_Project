@@ -693,52 +693,52 @@
         <div class="doctors-grid" id="doctorsGrid">
             @if (doctors.Any())
             {
-               foreach (var doc in doctors)
-            {
-              var docName = doc.User?.FullName ?? doc.User?.UserName ?? doc.User?.Email ?? "Doctor";
-           var spec = doc.Specialization;
-            var initials = string.Concat(
-                docName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
+                foreach (var doc in doctors)
+                {
+                    var docName = doc.User?.FullName ?? doc.User?.UserName ?? doc.User?.Email ?? "Doctor";
+                    var spec = doc.Specialization;
+                    var initials = string.Concat(
+                        docName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
     
-    if (string.IsNullOrWhiteSpace(initials))
-    {
-        initials = "DR";
-    }
-
-    var availableSlots = doc.DoctorSchedules?
-        .Where(s => s.IsAvailable)
-        .ToList() ?? new List<DoctorSchedule>();
-
-    <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">
-        <div class="doc-top">
-            <div class="doc-avatar">@initials</div>
-            <div>
-                <div class="doc-name">@docName</div>
-                <span class="doc-spec">@spec</span>
-            </div>
-        </div>
-
-        <form method="get" action="/PatientPortal/Book">
-            <div class="slot-group">
-                <label>Select Day</label>
-                <select name="scheduleId" required>
-                    @if (availableSlots.Any())
+                    if (string.IsNullOrWhiteSpace(initials))
                     {
-                        foreach (var s in availableSlots)
-                        {
-                            var slotText = $"{s.DayOfWeek} ({s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm})";
-                            <option value="@s.DoctorScheduleId">@slotText</option>
-                        }
+                        initials = "DR";
                     }
-                    else
-                    {
-                        <option value="">No slots available</option>
-                    }
-                </select>
-            </div>
-            <button type="submit" class="btn-book" style="margin-top: 14px;">Book Appointment</button>
-        </form>
-    </article>
+
+                    var availableSlots = doc.DoctorSchedules?
+                        .Where(s => s.IsAvailable)
+                        .ToList() ?? new List<DoctorSchedule>();
+
+                    <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">
+                        <div class="doc-top">
+                            <div class="doc-avatar">@initials</div>
+                            <div>
+                                <div class="doc-name">@docName</div>
+                                <span class="doc-spec">@spec</span>
+                            </div>
+                        </div>
+
+                        <form method="get" action="/PatientPortal/Book">
+                            <div class="slot-group">
+                                <label>Select Day</label>
+                                <select name="scheduleId" required>
+                                    @if (availableSlots.Any())
+                                    {
+                                        foreach (var s in availableSlots)
+                                        {
+                                            var slotText = $"{s.DayOfWeek} ({s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm})";
+                                            <option value="@s.DoctorScheduleId">@slotText</option>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <option value="">No slots available</option>
+                                    }
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-book" style="margin-top: 14px;">Book Appointment</button>
+                        </form>
+                    </article>
 
                 }
             }
@@ -802,7 +802,7 @@
 
     <!-- View Profile Modal -->
     <div class="modal-backdrop" id="viewProfileModal" onclick="closeViewProfileModal()">
-        <div class="profile-modal">
+        <div class="profile-modal" onclick="event.stopPropagation()">
             <div class="modal-head">
                 <h3>Hospital HMS — Patient Medical Profile</h3>
                 <button type="button" class="modal-close" onclick="closeViewProfileModal()">&times;</button>
@@ -840,7 +840,7 @@
 
     <!-- Edit Profile Modal -->
     <div class="modal-backdrop" id="editProfileModal" onclick="closeEditProfileModal()">
-        <div class="profile-modal">
+        <div class="profile-modal" onclick="event.stopPropagation()">
             <div class="modal-head">
                 <h3>Hospital HMS — Edit Medical Profile</h3>
                 <button type="button" class="modal-close" onclick="closeEditProfileModal()">&times;</button>
