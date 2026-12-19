@@ -107,15 +107,25 @@ namespace Hospital.PL.Controllers
 
             var prescriptions = await _context.Prescriptions
                 .Include(p => p.Patient)
+                .Include(p => p.MedicalRecord).ThenInclude(m => m!.Appointment).ThenInclude(a => a!.Patient)
                 .Include(p => p.PrescriptionItems).ThenInclude(i => i.Medication)
-                .Where(p => !p.IsDeleted && p.PatientId != null && assistedPatientIds.Contains(p.PatientId))
+                .Where(p => !p.IsDeleted && (
+                    (p.PatientId != null && assistedPatientIds.Contains(p.PatientId)) ||
+                    (p.MedicalRecord != null && p.MedicalRecord.Appointment != null && (
+                        p.MedicalRecord.Appointment.NurseId == nurse.NurseId ||
+                        (p.MedicalRecord.Appointment.PatientId != null && assistedPatientIds.Contains(p.MedicalRecord.Appointment.PatientId))
+                    ))
+                ))
                 .OrderByDescending(p => p.IssuedDate)
                 .Take(20)
                 .ToListAsync();
 
             var records = await _context.MedicalRecords
                 .Include(r => r.Appointment).ThenInclude(a => a!.Patient)
-                .Where(r => !r.IsDeleted && r.NurseId == nurse.NurseId)
+                .Where(r => !r.IsDeleted && (
+                    r.NurseId == nurse.NurseId ||
+                    (r.Appointment != null && r.Appointment.NurseId == nurse.NurseId)
+                ))
                 .OrderByDescending(r => r.CreatedAt)
                 .Take(10)
                 .ToListAsync();
@@ -153,14 +163,14 @@ namespace Hospital.PL.Controllers
                 TodayAppointmentsCount = todayAppts.Count,
                 PendingPrescriptionsCount = prescriptions.Count(p => p.Status == "Pending"),
                 TotalPrescriptionsCount = prescriptions.Count,
-                MedicalRecordsCount = await _context.MedicalRecords.CountAsync(r => !r.IsDeleted && r.NurseId == nurse.NurseId),
+                MedicalRecordsCount = await _context.MedicalRecords.CountAsync(r => !r.IsDeleted && (r.NurseId == nurse.NurseId || (r.Appointment != null && r.Appointment.NurseId == nurse.NurseId))),
 
                 TodayAppointments = todayAppts.Select(a => ToApptRow(a, true)).ToList(),
                 UpcomingAppointments = upcomingAppts.Select(a => ToApptRow(a, false)).ToList(),
                 Prescriptions = prescriptions.Select(p => new NursePrescriptionRow
                 {
                     PrescriptionId = p.PrescriptionId,
-                    PatientName = p.Patient?.UserName ?? "Patient",
+                    PatientName = p.Patient?.UserName ?? p.MedicalRecord?.Appointment?.Patient?.UserName ?? "Patient",
                     IssuedDate = p.IssuedDate.ToString("yyyy-MM-dd"),
                     Status = p.Status ?? "Pending",
                     Instructions = string.IsNullOrWhiteSpace(p.Instructions) ? "-" : p.Instructions,
@@ -191,7 +201,7 @@ namespace Hospital.PL.Controllers
 
             var vm = new NursePortalVM
             {
-                NurseName = nurse.User?.UserName ?? "Nurse",
+                NurseName = nurse.User?.FullName ?? nurse.User?.UserName ?? "Nurse",
                 Department = nurse.Department ?? "-",
                 Shift = nurse.Shift ?? "Morning (8 AM - 4 PM)",
                 LicenseNumber = nurse.LicenseNumber ?? "-"
@@ -202,7 +212,7 @@ namespace Hospital.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateShift(string shift, string department)
+        public async Task<IActionResult> UpdateShift(string fullName, string shift, string department)
         {
             var nurse = await GetCurrentNurseAsync();
             if (nurse is null)
@@ -215,6 +225,25 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Profile));
             }
 
+            var cleanName = fullName?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(cleanName))
+            {
+                TempData["ErrorMessage"] = "Full name is required.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            if (nurse.User != null && !string.Equals(nurse.User.FullName, cleanName, StringComparison.Ordinal))
+            {
+                nurse.User.FullName = cleanName;
+                var nameResult = await _userManager.UpdateAsync(nurse.User);
+                if (!nameResult.Succeeded)
+                {
+                    TempData["ErrorMessage"] = string.Join(" ", nameResult.Errors.Select(e => e.Description));
+                    return RedirectToAction(nameof(Profile));
+                }
+                await _signInManager.RefreshSignInAsync(nurse.User);
+            }
+
             nurse.Shift = cleanShift;
 
             if (!string.IsNullOrWhiteSpace(department))
@@ -223,7 +252,7 @@ namespace Hospital.PL.Controllers
             nurse.ModifiedOn = DateTime.Now;
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Shift & Department updated successfully.";
+            TempData["SuccessMessage"] = "Profile updated successfully.";
             return RedirectToAction(nameof(Profile));
         }
 
