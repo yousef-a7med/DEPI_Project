@@ -241,17 +241,22 @@
         }
 
             .section-title h2 {
-                font-size: 1.2rem;
+                font-size: 1.08rem;
+                font-weight: 700;
                 color: var(--text-main);
             }
 
         .table-card {
             background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            padding: 16px 20px;
-            box-shadow: var(--shadow);
-            margin-bottom: 24px;
+            border: 1px solid #e4eaf0;
+            border-radius: 14px;
+            padding: 0;
+            box-shadow: 0 4px 14px -8px rgba(11, 37, 58, 0.08);
+            margin-bottom: 26px;
+            overflow: hidden;
+        }
+
+        .table-scroll {
             overflow-x: auto;
         }
 
@@ -260,18 +265,44 @@
             border-collapse: collapse;
         }
 
-            table.t th,
-            table.t td {
+            table.t thead th {
+                background: #f8fafc;
+                color: #64748b;
+                font-weight: 600;
+                font-size: 0.78rem;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                padding: 12px 18px;
+                border-bottom: 1px solid #e4eaf0;
                 text-align: left;
-                padding: 10px 8px;
-                border-bottom: 1px solid var(--border-color);
-                font-size: 0.9rem;
+                white-space: nowrap;
             }
 
-            table.t th {
-                color: var(--text-muted);
-                font-weight: 600;
+            table.t tbody td {
+                padding: 13px 18px;
+                border-bottom: 1px solid #f1f5f9;
+                font-size: 0.9rem;
+                color: var(--text-main);
+                vertical-align: middle;
             }
+
+            table.t tbody tr:last-child td {
+                border-bottom: none;
+            }
+
+            table.t tbody tr:hover td {
+                background: #f9fbfd;
+            }
+
+            table.t tbody tr.row-assisting td {
+                background: #f0fdf4;
+            }
+
+        .badge-assisting {
+            background: #dcfce7;
+            color: #166534;
+            margin-left: 6px;
+        }
 
         .badge {
             padding: 3px 10px;
@@ -279,36 +310,111 @@
             font-size: 0.78rem;
             font-weight: 700;
             background: var(--bg-soft);
+            color: var(--text-main);
+            display: inline-block;
         }
 
-        .badge-pending {
-            background: #fef3c7;
-            color: #92400e;
+        .b-blood {
+            background: #fee2e2;
+            color: #991b1b;
         }
 
-        .badge-done {
+        .b-dispensed {
             background: #dcfce7;
             color: #166534;
         }
 
-        .btn-action {
+        .b-pending {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .empty-row {
+            text-align: center !important;
+            color: #94a3b8 !important;
+            padding: 28px 18px !important;
+            font-size: 0.88rem;
+            font-style: italic;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 190px;
+        }
+
+            .form-group label {
+                display: block;
+                font-size: 0.8rem;
+                color: var(--text-muted);
+                margin-bottom: 4px;
+            }
+
+            .form-group input,
+            .form-group select {
+                width: 100%;
+                padding: 8px;
+                border-radius: 8px;
+                border: 1px solid var(--border-color);
+                font-size: 0.9rem;
+                color: var(--text-main);
+                background: #fff;
+            }
+
+        .btn-primary {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
             background: var(--primary);
             color: #fff;
-            border: none;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+            .btn-primary:hover {
+                background: var(--primary-dark);
+            }
+
+        .btn-success {
             padding: 6px 12px;
+            border: none;
             border-radius: 8px;
+            background: #16a34a;
+            color: #fff;
             font-weight: 700;
             font-size: 0.82rem;
             cursor: pointer;
         }
 
-            .btn-action:hover {
-                background: var(--primary-dark);
-            }
+        .btn-link-danger {
+            border: none;
+            background: transparent;
+            color: var(--primary);
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 8px;
+            font-size: 0.82rem;
+        }
 
-        .empty-row {
-            text-align: center;
-            color: var(--text-muted);
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @@media (max-width: 900px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
         }
 
         @@media (max-width: 600px) {
@@ -320,6 +426,7 @@
 </head>
 <body>
     <div class="portal-wrapper">
+
         <header class="topbar">
             <a href="/NurseDashboard/Index" class="brand">
                 <span class="brand-badge">H</span>
@@ -328,12 +435,16 @@
 
             <div class="top-actions">
                 <div class="profile-dropdown" id="profileDropdown">
-                    <button type="button" class="user-pill-btn" id="profileBtn">
+                    <button type="button" class="user-pill-btn" onclick="toggleMenu(event)">
                         <span class="user-dot"></span>
                         <span>Nurse @Model.NurseName</span>
                         <span>&#9662;</span>
                     </button>
                     <div class="dropdown-menu">
+                        <a href="/NurseDashboard/Profile" class="dropdown-item">
+                            <span>Edit Profile</span>
+                            <span>&#9998;</span>
+                        </a>
                         <a href="/Account/signout" class="dropdown-item" style="color: var(--primary);">
                             <span>Sign out</span>
                             <span>&rarr;</span>
@@ -360,120 +471,125 @@
             </div>
 
             <div class="hero-stats">
-                <div class="stat-box"><strong>@Model.TodayAppointmentsCount</strong><span>Today's Appointments</span></div>
-                <div class="stat-box"><strong>@Model.PendingPrescriptionsCount</strong><span>Pending Prescriptions</span></div>
-                <div class="stat-box"><strong>@Model.TotalPrescriptionsCount</strong><span>All Prescriptions</span></div>
+                <div class="stat-box"><strong>@Model.TodayAppointmentsCount</strong><span>Today's Visits</span></div>
+                <div class="stat-box"><strong>@Model.PendingPrescriptionsCount</strong><span>Pending Rx</span></div>
+                <div class="stat-box"><strong>@Model.TotalPrescriptionsCount</strong><span>My Patients' Rx</span></div>
                 <div class="stat-box"><strong>@Model.MedicalRecordsCount</strong><span>My Records</span></div>
             </div>
         </section>
 
-        
-        <div class="section-title"><h2>My Shift &amp; Department</h2></div>
-        <div class="table-card">
-            <form asp-action="UpdateShift" asp-controller="NurseDashboard" method="post"
-                  style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
-                @Html.AntiForgeryToken()
-                <div>
-                    <label style="display:block; font-size:0.8rem; color:var(--text-muted);">Department</label>
-                    <input type="text" name="department" value="@Model.Department" required
-                           style="padding:8px 10px; border-radius:8px; border:1px solid var(--border-color);" />
-                </div>
-                <div>
-                    <label style="display:block; font-size:0.8rem; color:var(--text-muted);">Shift</label>
-                    <select name="shift" required style="padding:8px 10px; border-radius:8px; border:1px solid var(--border-color);">
-                        <option value="Morning (8 AM - 4 PM)" selected="@(Model.Shift == "Morning (8 AM - 4 PM)")">Morning (8 AM - 4 PM)</option>
-                        <option value="Evening (4 PM - 12 AM)" selected="@(Model.Shift == "Evening (4 PM - 12 AM)")">Evening (4 PM - 12 AM)</option>
-                        <option value="Night (12 AM - 8 AM)" selected="@(Model.Shift == "Night (12 AM - 8 AM)")">Night (12 AM - 8 AM)</option>
-                    </select>
-                </div>
-                <button type="submit" class="btn-action" style="padding:9px 16px;">Save Shift</button>
-            </form>
-        </div>
-
-        
         <div class="section-title"><h2>Today's Appointments</h2></div>
         <div class="table-card">
             <table class="t">
                 <thead>
-                    <tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th><th></th></tr>
+                    <tr>
+                        <th>Time</th>
+                        <th>Patient</th>
+                        <th>Blood Type</th>
+                        <th>Allergies</th>
+                        <th>Doctor</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
                 </thead>
                 <tbody>
                     @foreach (var a in Model.TodayAppointments)
                     {
-                        <tr>
+                        <tr class="@(a.IsAssignedToMe ? "row-assisting" : "")">
                             <td>@a.Time</td>
-                            <td>@a.PatientName</td>
-                            <td>Dr. @a.DoctorName</td>
+                            <td>
+                                @a.PatientName
+                                @if (a.IsAssignedToMe)
+                                {
+                                    <span class="badge badge-assisting">Assisting</span>
+                                }
+                            </td>
+                            <td><span class="badge b-blood">@a.BloodType</span></td>
+                            <td>@a.Allergies</td>
+                            <td>@a.DoctorName</td>
                             <td><span class="badge">@a.Status</span></td>
                             <td>
-                                @if (!a.IsAssignedToMe)
+                                @if (a.CanAssist)
                                 {
-                                    <form asp-action="AssistAppointment" asp-controller="NurseDashboard" method="post" style="display:inline;">
+                                    <form asp-action="AssistAppointment" method="post" style="display:inline">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@a.AppointmentId" />
-                                        <button type="submit" class="btn-action">Assist</button>
+                                        <button type="submit" class="btn-primary" style="padding:6px 12px;">Assist</button>
                                     </form>
                                 }
-                                else
+                                @if (a.CanRelease)
                                 {
-                                    <span class="badge badge-done">Assisting</span>
+                                    <form asp-action="ReleaseAppointment" method="post" style="display:inline" onsubmit="return confirm('Release this appointment?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@a.AppointmentId" />
+                                        <button type="submit" class="btn-link-danger">Release</button>
+                                    </form>
                                 }
                             </td>
                         </tr>
                     }
                     @if (!Model.TodayAppointments.Any())
                     {
-                        <tr><td colspan="5" class="empty-row">No appointments today</td></tr>
+                        <tr><td colspan="7" class="empty-row">No active appointments for today</td></tr>
                     }
                 </tbody>
             </table>
         </div>
 
-        
-        <div class="section-title"><h2>Prescriptions Queue</h2></div>
+        <div class="section-title"><h2>Prescriptions</h2></div>
         <div class="table-card">
             <table class="t">
                 <thead>
-                    <tr><th>#</th><th>Issued Date</th><th>Patient</th><th>Items</th><th>Instructions</th><th>Status</th><th></th></tr>
+                    <tr>
+                        <th>#</th>
+                        <th>Issued Date</th>
+                        <th>Patient</th>
+                        <th>Items</th>
+                        <th>Instructions</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
                 </thead>
                 <tbody>
                     @foreach (var p in Model.Prescriptions)
                     {
+                        var pClass = p.Status == "Dispensed" ? "b-dispensed" : "b-pending";
                         <tr>
                             <td>#@p.PrescriptionId</td>
                             <td>@p.IssuedDate</td>
                             <td>@p.PatientName</td>
-                            <td>@p.ItemsCount</td>
+                            <td>@p.ItemsSummary</td>
                             <td>@p.Instructions</td>
-                            <td>
-                                <span class="badge @(p.Status == "Dispensed" ? "badge-done" : "badge-pending")">@p.Status</span>
-                            </td>
+                            <td><span class="badge @pClass">@p.Status</span></td>
                             <td>
                                 @if (p.Status != "Dispensed")
                                 {
-                                    <form asp-action="DispensePrescription" asp-controller="NurseDashboard" method="post" style="display:inline;">
+                                    <form asp-action="DispensePrescription" method="post" style="display:inline" onsubmit="return confirm('Dispense this prescription and deduct stock?');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@p.PrescriptionId" />
-                                        <button type="submit" class="btn-action">Mark Dispensed</button>
+                                        <button type="submit" class="btn-success">Dispense</button>
                                     </form>
+                                }
+                                else
+                                {
+                                    <span style="color:#166534; font-weight:700; font-size:0.82rem;">Done</span>
                                 }
                             </td>
                         </tr>
                     }
                     @if (!Model.Prescriptions.Any())
                     {
-                        <tr><td colspan="7" class="empty-row">No prescriptions found</td></tr>
+                        <tr><td colspan="7" class="empty-row">No prescriptions yet</td></tr>
                     }
                 </tbody>
             </table>
         </div>
 
-       
-        <div class="section-title"><h2>My Upcoming Assisted Appointments</h2></div>
+        <div class="section-title"><h2>Upcoming Appointments</h2></div>
         <div class="table-card">
             <table class="t">
                 <thead>
-                    <tr><th>Date</th><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th></tr>
+                    <tr><th>Date</th><th>Time</th><th>Patient</th><th>Doctor</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var a in Model.UpcomingAppointments)
@@ -482,20 +598,28 @@
                             <td>@a.Date</td>
                             <td>@a.Time</td>
                             <td>@a.PatientName</td>
-                            <td>Dr. @a.DoctorName</td>
-                            <td><span class="badge">@a.Status</span></td>
+                            <td>@a.DoctorName</td>
+                            <td>
+                                @if (a.CanRelease)
+                                {
+                                    <form asp-action="ReleaseAppointment" method="post" style="display:inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@a.AppointmentId" />
+                                        <button type="submit" class="btn-link-danger">Release</button>
+                                    </form>
+                                }
+                            </td>
                         </tr>
                     }
                     @if (!Model.UpcomingAppointments.Any())
                     {
-                        <tr><td colspan="5" class="empty-row">No upcoming appointments assigned</td></tr>
+                        <tr><td colspan="5" class="empty-row">No upcoming appointments</td></tr>
                     }
                 </tbody>
             </table>
         </div>
 
-        
-        <div class="section-title"><h2>My Recorded Medical Records</h2></div>
+        <div class="section-title"><h2>Medical Records</h2></div>
         <div class="table-card">
             <table class="t">
                 <thead>
@@ -513,7 +637,7 @@
                     }
                     @if (!Model.MedicalRecords.Any())
                     {
-                        <tr><td colspan="4" class="empty-row">No medical records linked yet</td></tr>
+                        <tr><td colspan="4" class="empty-row">No medical records yet</td></tr>
                     }
                 </tbody>
             </table>
@@ -521,19 +645,14 @@
     </div>
 
     <script>
-        (function () {
-            var btn = document.getElementById("profileBtn");
+        function toggleMenu(e) {
+            e.stopPropagation();
+            document.getElementById("profileDropdown").classList.toggle("open");
+        }
+        document.addEventListener("click", function () {
             var d = document.getElementById("profileDropdown");
-            if (btn && d) {
-                btn.addEventListener("click", function (e) {
-                    e.stopPropagation();
-                    if (d) d.classList.toggle("open");
-                });
-            }
-            document.addEventListener("click", function () {
-                if (d) d.classList.remove("open");
-            });
-        })();
+            if (d) d.classList.remove("open");
+        });
     </script>
 </body>
 </html>

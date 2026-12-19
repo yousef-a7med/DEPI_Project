@@ -11,6 +11,7 @@
 <div class="page-head">
     <div>
         <h1>Patients</h1>
+        <p class="muted">Manage patient records, blood types and medical history.</p>
     </div>
     <a asp-action="Create" class="btn btn-primary">+ Add Patient</a>
 </div>
@@ -21,10 +22,10 @@
 }
 
 <section class="card">
-    <div class="toolbar">
+    <div class="toolbar patient-toolbar">
         <input type="search" placeholder="Search By " aria-label="Search patients" data-table="patientsTable" />
         <select aria-label="Gender" data-table="patientsTable" data-col="3">
-            <option value=""> Gender</option>
+            <option value="">Gender</option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
         </select>
@@ -65,13 +66,15 @@
                             <td>@p.BirthDate.ToString("yyyy-MM-dd")</td>
                             <td>@p.BloodType</td>
                             <td>@(string.IsNullOrWhiteSpace(p.Allergies) ? "-" : p.Allergies)</td>
-                            <td class="row-actions">
-                                <a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
-                                <form asp-action="Delete" asp-controller="Patient" method="post" style="display:inline;">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="patientID" value="@p.Id" />
-                                    <button type="submit" class="danger" onclick="return confirm('Delete this record?');">Delete</button>
-                                </form>
+                            <td>
+                                <div class="row-actions">
+                                    <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-primary">Edit</a>
+                                    <form asp-action="Delete" asp-controller="Patient" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="patientID" value="@p.Id" />
+                                        <button type="submit" class="btn btn-sm btn-ghost danger" onclick="return confirm('Delete this record?');">Delete</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                         index++;

@@ -28,7 +28,7 @@
 }
 
 /* ---------- 2. Base ---------- */
-- {
+*, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
 }
@@ -386,6 +386,10 @@ main {
         background: var(--maroon);
         color: #fff;
     }
+.sidebar .logout {
+    margin-top: auto;
+    margin-bottom: 16px;
+}
 
 /* ---------- 5. Tables ---------- */
 .table-wrap {
@@ -795,6 +799,12 @@ dialog {
     }
 }
 
+@media (max-width: 768px) {
+    .card .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 520px) {
     .form-grid {
         grid-template-columns: 1fr;
@@ -802,7 +812,7 @@ dialog {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    * {
+    *, *::before, *::after {
         animation: none !important;
         transition: none !important;
     }
@@ -1062,4 +1072,75 @@ tbody tr {
     font-size: 0.9rem;
     margin: 4px 0 10px;
     display: block;
+}
+
+/* Form layout fixes for Create & Edit Patient */
+.card .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 24px;
+    margin: 16px 0;
+}
+
+.card .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.card .form-control,
+.card input,
+.card select,
+.card textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.card .form-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+/* Patients toolbar only (matches Doctors layout) */
+.card .toolbar.patient-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+}
+
+    .card .toolbar.patient-toolbar > input[type="search"] {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 160px !important;
+    }
+
+    .card .toolbar.patient-toolbar > select {
+        flex: 0 0 135px !important;
+        width: 135px !important;
+        min-width: 0 !important;
+        max-width: 135px !important;
+    }
+
+.row-actions .btn-sm {
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    line-height: 1.2;
+}
+
+@media (max-width: 900px) {
+    .card .toolbar.patient-toolbar {
+        flex-wrap: wrap !important;
+    }
+
+        .card .toolbar.patient-toolbar > input[type="search"],
+        .card .toolbar.patient-toolbar > select {
+            flex: 1 1 100% !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
 }
