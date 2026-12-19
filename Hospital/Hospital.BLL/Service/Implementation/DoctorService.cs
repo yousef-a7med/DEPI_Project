@@ -13,32 +13,34 @@ namespace Hospital.BLL.Service.Implementation
         }
         public (bool, string) Creat(CreatDoctorVM creatDoctorVM)
         {
-		
-			try
-			{
+            try
+            {
                 var check_doctor = doctorrepo.GetAll(a => a.LicenseNumber.ToLower() == creatDoctorVM.LicenseNumber.ToLower());
 
-                if (!check_doctor.Item1)
-                    return (true, "doctor must be unique");
+                if (check_doctor.Item1 && check_doctor.Item3 != null && check_doctor.Item3.Any())
+                    return (false, "License number must be unique.");
 
-                Doctor doctor = new Doctor(creatDoctorVM.LicenseNumber, creatDoctorVM.Specialization, creatDoctorVM.Price);
-                
-                var result= doctorrepo.Create(doctor);
-                return result;
+                Doctor doctor = new Doctor(creatDoctorVM.LicenseNumber, creatDoctorVM.Specialization, creatDoctorVM.Price)
+                {
+                    DoctorId = Guid.NewGuid().ToString(),
+                    UserID = creatDoctorVM.UserID,
+                    CreatedOn = DateTime.Now
+                };
 
+                var result = doctorrepo.Create(doctor);
+                return (result.Item1, result.Item2 ?? string.Empty);
             }
-			catch (Exception ex)
-			{
-
-                return (true, ex.Message);
-			}
+            catch (Exception ex)
+            {
+                return (false, ex.InnerException?.Message ?? ex.Message);
+            }
         }
 
         public (bool, string?, DoctorVM?) Delete(string DoctorId)
         {
             try
             {
-                
+
                 if (string.IsNullOrWhiteSpace(DoctorId))
                     return (false, "Invalid Doctor ID", null);
                 var result = doctorrepo.GetAll(u => u.DoctorId == DoctorId);
@@ -68,21 +70,21 @@ namespace Hospital.BLL.Service.Implementation
         {
             try
             {
-                
+
                 if (editDoctor == null)
                     return (false, "Invalid Data", null);
 
-               
+
                 if (string.IsNullOrWhiteSpace(editDoctor.DoctorId))
                     return (false, "Invalid Doctor ID", null);
 
-                
+
                 var result = doctorrepo.GetAll(u => u.DoctorId == editDoctor.DoctorId);
 
                 if (result.Item3 == null || !result.Item3.Any())
                     return (false, "Doctor Not Found", null);
 
-                var newDoctor =  new Doctor( editDoctor.LicenseNumber, editDoctor.Specialization, editDoctor.Price);
+                var newDoctor = new Doctor(editDoctor.LicenseNumber, editDoctor.Specialization, editDoctor.Price);
 
 
                 var updateResult = doctorrepo.Edite(newDoctor, editDoctor.DoctorId);
@@ -125,5 +127,5 @@ namespace Hospital.BLL.Service.Implementation
             }
         }
     }
-    }
+}
 

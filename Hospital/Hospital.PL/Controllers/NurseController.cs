@@ -1,6 +1,8 @@
 ﻿using Hospital.BLL.ModelVM.Nurse;
 using Hospital.BLL.Service.Abstraction;
+using Hospital.DAL.Entities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hospital.PL.Controllers
@@ -9,10 +11,17 @@ namespace Hospital.PL.Controllers
     public class NurseController : Controller
     {
         private readonly INurseService _nurseService;
+        private readonly UserManager<User> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
 
-        public NurseController(INurseService nurseService)
+        public NurseController(
+            INurseService nurseService,
+            UserManager<User> userManager,
+            RoleManager<IdentityRole> roleManager)
         {
             _nurseService = nurseService;
+            _userManager = userManager;
+            _roleManager = roleManager;
         }
 
         [HttpGet]
@@ -40,14 +49,44 @@ namespace Hospital.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SaveCreate(CreateNurseVM nurseVM)
+        public async Task<IActionResult> SaveCreate(CreateNurseVM nurseVM)
         {
             if (!ModelState.IsValid)
                 return View("Create", nurseVM);
 
+            var cleanEmail = nurseVM.Email.Trim();
+            var existingUser = await _userManager.FindByEmailAsync(cleanEmail);
+            if (existingUser != null)
+            {
+                ViewBag.MessageError = "This email is already registered.";
+                return View("Create", nurseVM);
+            }
+
+            var user = new User
+            {
+                UserName = cleanEmail,
+                Email = cleanEmail,
+                FullName = nurseVM.FullName.Trim(),
+                EmailConfirmed = true
+            };
+
+            var createUserResult = await _userManager.CreateAsync(user, nurseVM.Password);
+            if (!createUserResult.Succeeded)
+            {
+                ViewBag.MessageError = string.Join(" ", createUserResult.Errors.Select(e => e.Description));
+                return View("Create", nurseVM);
+            }
+
+            if (!await _roleManager.RoleExistsAsync("Nurse"))
+                await _roleManager.CreateAsync(new IdentityRole("Nurse"));
+
+            await _userManager.AddToRoleAsync(user, "Nurse");
+
+            nurseVM.UserID = user.Id;
             var result = _nurseService.Create(nurseVM);
             if (!result.Item1)
             {
+                await _userManager.DeleteAsync(user);
                 ViewBag.MessageError = result.Item2;
                 return View("Create", nurseVM);
             }

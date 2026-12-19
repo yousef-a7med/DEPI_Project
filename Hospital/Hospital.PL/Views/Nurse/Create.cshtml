@@ -10,7 +10,7 @@
     <div class="page-head">
         <div>
             <h1>Add Nurse</h1>
-            <p class="muted">Create a new nurse profile.</p>
+            <p class="muted">Create a new nurse account and profile.</p>
         </div>
     </div>
 
@@ -27,8 +27,30 @@
 
             <div class="form-grid">
                 <label>
+                    Full Name
+                    <input asp-for="FullName" placeholder="Enter nurse full name" required />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </label>
+
+                <label>
+                    Email
+                    <input asp-for="Email" type="email" placeholder="e.g. nurse@hospital.com" required />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </label>
+
+                <label>
+                    Password
+                    <input asp-for="Password" type="password" placeholder="Minimum 6 characters" required />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </label>
+
+                <label>
                     Shift
-                    <input asp-for="Shift" placeholder="e.g. Morning (8 AM - 4 PM)" required />
+                    <select asp-for="Shift" required>
+                        <option value="Morning (8 AM - 4 PM)">Morning (8 AM - 4 PM)</option>
+                        <option value="Evening (4 PM - 12 AM)">Evening (4 PM - 12 AM)</option>
+                        <option value="Night (12 AM - 8 AM)">Night (12 AM - 8 AM)</option>
+                    </select>
                     <span asp-validation-for="Shift" class="text-danger"></span>
                 </label>
 
@@ -38,7 +60,7 @@
                     <span asp-validation-for="Department" class="text-danger"></span>
                 </label>
 
-                <label class="full">
+                <label>
                     License Number
                     <input asp-for="LicenseNumber" placeholder="Enter license number" required />
                     <span asp-validation-for="LicenseNumber" class="text-danger"></span>

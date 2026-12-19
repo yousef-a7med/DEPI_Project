@@ -12,21 +12,24 @@ namespace Hospital.DAL.Repo.Implementation
         }
 
         public (bool, string?) Create(Doctor doctor)
-
-        { 
-       try{
-            var result = Db.Doctors.Add(doctor);
-            Db.SaveChanges();
-            if(string.IsNullOrEmpty(result.Entity.DoctorId) )
-                    return (true, "Doctor is not created");
-                return (false, null);
-            }
-            catch(Exception ex)
-
         {
-            return (true, ex.Message);
+            try
+            {
+                if (string.IsNullOrWhiteSpace(doctor.DoctorId))
+                    doctor.DoctorId = Guid.NewGuid().ToString();
+
+                var result = Db.Doctors.Add(doctor);
+                Db.SaveChanges();
+                if (string.IsNullOrEmpty(result.Entity.DoctorId))
+                    return (false, "Doctor is not created");
+
+                return (true, null);
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.InnerException?.Message ?? ex.Message);
+            }
         }
-}
 
         public (bool, string?) Delete(string doctorId)
         {
@@ -51,13 +54,13 @@ namespace Hospital.DAL.Repo.Implementation
             try
             {
                 var olddoctor = Db.Doctors.Where(d => d.DoctorId == olddoctorId).FirstOrDefault();
-                if(olddoctor == null)
+                if (olddoctor == null)
                     return (true, "Doctor not found");
-                      olddoctor.Specialization = newdoctor.Specialization;
+                olddoctor.Specialization = newdoctor.Specialization;
                 olddoctor.LicenseNumber = newdoctor.LicenseNumber;
-                    olddoctor.Price = newdoctor.Price;
-                    Db.SaveChanges();
-                         return (false, null);
+                olddoctor.Price = newdoctor.Price;
+                Db.SaveChanges();
+                return (false, null);
             }
             catch (Exception ex)
 
@@ -85,7 +88,7 @@ namespace Hospital.DAL.Repo.Implementation
                 return (false, ex.Message, null);
             }
         }
-        
+
 
         public (bool, string?, Doctor?) GetById(string doctorId)
         {

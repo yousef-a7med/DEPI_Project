@@ -1,17 +1,24 @@
 ﻿using Hospital.BLL.ModelVM.Doctor;
-using Hospital.BLL.ModelVM.Patients;
+using Hospital.DAL.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hospital.PL.Controllers
 {
-
     public class DoctorController : Controller
     {
+        private readonly IDoctorService doctorService;
+        private readonly UserManager<User> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
 
-        private IDoctorService doctorService;
-        public DoctorController(IDoctorService doctorService)
+        public DoctorController(
+            IDoctorService doctorService,
+            UserManager<User> userManager,
+            RoleManager<IdentityRole> roleManager)
         {
             this.doctorService = doctorService;
+            _userManager = userManager;
+            _roleManager = roleManager;
         }
 
         public IActionResult GetAll()
@@ -26,19 +33,49 @@ namespace Hospital.PL.Controllers
         [HttpGet]
         public IActionResult Create()
         {
-            return View();
+            return View(new CreatDoctorVM());
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SaveCreate(CreatDoctorVM creatDoctorVM)
+        public async Task<IActionResult> SaveCreate(CreatDoctorVM creatDoctorVM)
         {
             if (!ModelState.IsValid)
                 return View("Create", creatDoctorVM);
 
+            var cleanEmail = creatDoctorVM.Email.Trim();
+            var existingUser = await _userManager.FindByEmailAsync(cleanEmail);
+            if (existingUser != null)
+            {
+                ViewBag.MessageError = "This email is already registered.";
+                return View("Create", creatDoctorVM);
+            }
+
+            var user = new User
+            {
+                UserName = cleanEmail,
+                Email = cleanEmail,
+                FullName = creatDoctorVM.FullName.Trim(),
+                EmailConfirmed = true
+            };
+
+            var createUserResult = await _userManager.CreateAsync(user, creatDoctorVM.Password);
+            if (!createUserResult.Succeeded)
+            {
+                ViewBag.MessageError = string.Join(" ", createUserResult.Errors.Select(e => e.Description));
+                return View("Create", creatDoctorVM);
+            }
+
+            if (!await _roleManager.RoleExistsAsync("Doctor"))
+                await _roleManager.CreateAsync(new IdentityRole("Doctor"));
+
+            await _userManager.AddToRoleAsync(user, "Doctor");
+
+            creatDoctorVM.UserID = user.Id;
             var result = doctorService.Creat(creatDoctorVM);
             if (!result.Item1)
             {
+                await _userManager.DeleteAsync(user);
                 ViewBag.MessageError = result.Item2;
                 return View("Create", creatDoctorVM);
             }
@@ -48,7 +85,7 @@ namespace Hospital.PL.Controllers
 
         public IActionResult Edit(string DoctorId)
         {
-            if (string.IsNullOrWhiteSpace( DoctorId))
+            if (string.IsNullOrWhiteSpace(DoctorId))
                 return RedirectToAction("GetAll");
 
             var allResult = doctorService.GetAll();
@@ -62,7 +99,6 @@ namespace Hospital.PL.Controllers
                 Specialization = doctor.Specialization,
                 LicenseNumber = doctor.LicenseNumber,
                 Price = doctor.Price,
-
             };
 
             return View(vm);
@@ -84,6 +120,7 @@ namespace Hospital.PL.Controllers
 
             return RedirectToAction("GetAll");
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Delete(string DoctorId)
@@ -95,6 +132,4 @@ namespace Hospital.PL.Controllers
             return RedirectToAction("GetAll");
         }
     }
-
 }
-

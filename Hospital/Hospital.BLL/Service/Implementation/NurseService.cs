@@ -30,6 +30,7 @@ namespace Hospital.BLL.Service.Implementation
                 var newNurse = new Nurse
                 {
                     NurseId = Guid.NewGuid().ToString(),
+                    UserID = createNurseVM.UserID,
                     Shift = createNurseVM.Shift,
                     Department = createNurseVM.Department,
                     LicenseNumber = createNurseVM.LicenseNumber,
@@ -132,7 +133,9 @@ namespace Hospital.BLL.Service.Implementation
                     .Select(n => new GetAllNurseVM
                     {
                         NurseId = n.NurseId,
-                        FullName = n.User?.FullName ?? n.Department ?? n.NurseId,
+                        FullName = !string.IsNullOrWhiteSpace(n.User?.FullName) ? n.User.FullName : (n.User?.UserName ?? "-"),
+                        UserName = n.User?.UserName ?? "-",
+                        Email = n.User?.Email ?? "-",
                         Shift = n.Shift,
                         Department = n.Department,
                         LicenseNumber = n.LicenseNumber

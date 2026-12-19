@@ -25,7 +25,7 @@
         }
 
         <div class="toolbar">
-            <input type="search" id="searchNurse" placeholder="Search by department or license" aria-label="Search nurses" />
+            <input type="search" id="searchNurse" placeholder="Search by name, email, department or license" aria-label="Search nurses" />
             <input type="search" id="searchShift" placeholder="Filter by shift" aria-label="Filter by shift" />
         </div>
 
@@ -34,6 +34,8 @@
                 <thead>
                     <tr>
                         <th>#</th>
+                        <th>User Name</th>
+                        <th>Email</th>
                         <th>Shift</th>
                         <th>Department</th>
                         <th>License Number</th>
@@ -48,6 +50,8 @@
                         {
                             <tr>
                                 <td>@index</td>
+                                <td class="nurse-name">@(item.FullName ?? item.UserName ?? "-")</td>
+                                <td class="nurse-email">@(item.Email ?? "-")</td>
                                 <td class="nurse-shift">@item.Shift</td>
                                 <td class="nurse-dept">@item.Department</td>
                                 <td class="nurse-license">@item.LicenseNumber</td>
@@ -67,7 +71,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="5">No nurses found.</td>
+                            <td colspan="7">No nurses found.</td>
                         </tr>
                     }
                 </tbody>
@@ -89,12 +93,19 @@
 
                 rows.forEach(function (row) {
                     if (!(row instanceof HTMLTableRowElement)) return;
+                    var nameEl = row.querySelector(".nurse-name");
+                    var emailEl = row.querySelector(".nurse-email");
                     var deptEl = row.querySelector(".nurse-dept");
                     var licEl = row.querySelector(".nurse-license");
                     var shiftEl = row.querySelector(".nurse-shift");
                     if (!deptEl && !shiftEl) return;
 
-                    var text = ((deptEl ? deptEl.textContent : "") + " " + (licEl ? licEl.textContent : "")).toLowerCase();
+                    var text = (
+                        (nameEl ? nameEl.textContent : "") + " " +
+                        (emailEl ? emailEl.textContent : "") + " " +
+                        (deptEl ? deptEl.textContent : "") + " " +
+                        (licEl ? licEl.textContent : "")
+                    ).toLowerCase();
                     var shift = (shiftEl ? shiftEl.textContent : "").toLowerCase();
 
                     row.style.display = (text.includes(q) && shift.includes(s)) ? "" : "none";
