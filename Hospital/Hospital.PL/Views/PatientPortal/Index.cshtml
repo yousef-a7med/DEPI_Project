@@ -6,6 +6,9 @@
     var userName = (string)(ViewBag.FullName ?? User?.Identity?.Name ?? "Yousef_A7med");
     var doctors = Model?.ToList() ?? new List<Doctor>();
     var doctorsCount = (int)(ViewBag.DoctorsCount ?? doctors.Count);
+    var myAppointments = ViewBag.MyAppointments as List<Appointment> ?? new List<Appointment>();
+    var bookedDoctorIds = ViewBag.BookedDoctorIds as HashSet<string> ?? new HashSet<string>();
+    var openSlotsCount = (int)(ViewBag.OpenSlotsCount ?? doctors.Sum(d => d.DoctorSchedules?.Count(s => s.IsAvailable) ?? 0));
 }
 
 <!DOCTYPE html>
@@ -50,7 +53,6 @@
             padding: 20px 24px 48px;
         }
 
-        /* Top Bar */
         .topbar {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
@@ -114,10 +116,17 @@
             gap: 12px;
         }
 
-        /* Profile Dropdown */
         .profile-dropdown {
             position: relative;
         }
+
+            .profile-dropdown summary {
+                list-style: none;
+            }
+
+                .profile-dropdown summary::-webkit-details-marker {
+                    display: none;
+                }
 
         .user-pill-btn {
             display: flex;
@@ -156,7 +165,7 @@
             gap: 2px;
         }
 
-        .profile-dropdown.open .dropdown-menu {
+        .profile-dropdown[open] .dropdown-menu {
             display: flex;
         }
 
@@ -185,7 +194,6 @@
                 background: var(--bg-soft);
             }
 
-        /* Hero Banner */
         .hero-banner {
             background: var(--banner-grad);
             color: #ffffff;
@@ -268,7 +276,6 @@
             border: 1px solid #fca5a5;
         }
 
-        /* Section Header */
         .section-title {
             display: flex;
             align-items: center;
@@ -281,7 +288,6 @@
                 color: var(--text-main);
             }
 
-        /* Doctors Grid */
         .doctors-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -459,190 +465,42 @@
                 background: var(--primary);
                 color: #fff;
             }
-
-        /* Profile Modal */
-        .modal-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(11, 37, 58, 0.55);
-            z-index: 100;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-        }
-
-            .modal-backdrop.open {
-                display: flex;
-            }
-
-        .profile-modal {
-            width: 100%;
-            max-width: 580px;
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow);
-            overflow: hidden;
-        }
-
-        .modal-head {
-            background: var(--banner-grad);
-            color: #ffffff;
-            padding: 18px 22px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-            .modal-head h3 {
-                font-size: 1.1rem;
-            }
-
-        .modal-close {
-            background: rgba(255, 255, 255, 0.15);
-            color: #ffffff;
-            border: none;
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 1rem;
-            font-weight: 700;
-        }
-
-        .modal-body {
-            padding: 20px 22px;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-        }
-
-        .info-card {
-            background: var(--bg-page);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 12px 14px;
-        }
-
-            .info-card small {
-                display: block;
-                font-size: 0.76rem;
-                color: var(--text-muted);
-                font-weight: 600;
-                margin-bottom: 4px;
-            }
-
-            .info-card strong {
-                font-size: 0.94rem;
-                color: var(--text-main);
-            }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 14px;
-        }
-
-        .form-field {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-            .form-field label {
-                font-size: 0.82rem;
-                font-weight: 600;
-                color: var(--text-muted);
-            }
-
-            .form-field input,
-            .form-field select {
-                padding: 9px 12px;
-                border-radius: var(--radius-md);
-                border: 1px solid var(--border-color);
-                background: var(--bg-page);
-                color: var(--text-main);
-                font-size: 0.9rem;
-                font-family: inherit;
-            }
-
-        .modal-actions {
-            margin-top: 18px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-        }
-
-        .btn-cancel {
-            padding: 9px 16px;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border-color);
-            background: var(--bg-surface);
-            color: var(--text-main);
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .btn-save {
-            padding: 9px 18px;
-            border-radius: var(--radius-md);
-            border: none;
-            background: var(--primary);
-            color: #ffffff;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-            .btn-save:hover {
-                background: var(--primary-dark);
-            }
-
-        @@media (max-width: 600px) {
-            .form-grid,
-            .info-grid {
-                grid-template-columns: 1fr;
-            }
-        }
     </style>
 </head>
 <body>
     <div class="portal-wrapper">
         <header class="topbar">
-            <a href="/PatientPortal/Index" class="brand">
+            <a asp-action="Index" asp-controller="PatientPortal" class="brand">
                 <span class="brand-badge">H</span>
                 <span>Hospital HMS</span>
             </a>
 
             <div class="search-box">
-                <input type="text" id="doctorSearch" placeholder="Search doctor or specialty..." onkeyup="filterDoctors()" />
+                <input type="text" id="doctorSearch" placeholder="Search doctor or specialty..." />
             </div>
 
             <div class="top-actions">
-                <div class="profile-dropdown" id="profileDropdown">
-                    <button type="button" class="user-pill-btn" onclick="toggleProfileMenu()">
+                <details class="profile-dropdown" id="profileDropdown">
+                    <summary class="user-pill-btn">
                         <span class="user-dot"></span>
                         <span>@userName</span>
                         <span>&#9662;</span>
-                    </button>
+                    </summary>
                     <div class="dropdown-menu">
-                        <button type="button" class="dropdown-item" onclick="openViewProfileModal()">
+                        <a asp-action="MyProfile" asp-controller="PatientPortal" class="dropdown-item">
                             <span>Medical Profile</span>
                             <span>&#128100;</span>
-                        </button>
-                        <button type="button" class="dropdown-item" onclick="openEditProfileModal()">
+                        </a>
+                        <a asp-action="EditProfile" asp-controller="PatientPortal" class="dropdown-item">
                             <span>Edit Profile</span>
                             <span>&#9998;</span>
-                        </button>
-
-                        <a href="/PatientPortal/MyRecords" class="dropdown-item">
+                        </a>
+                        <a asp-action="MyRecords" asp-controller="PatientPortal" class="dropdown-item">
                             <span>My Medical Records</span>
                             <span>&#128203;</span>
                         </a>
-                        <form asp-action="DeleteMyAccount" asp-controller="PatientPortal" method="post" onsubmit="return confirm('Are you sure you want to delete your account and medical profile?');">
+                        <form asp-action="DeleteMyAccount" asp-controller="PatientPortal" method="post"
+                              onsubmit="return confirm('Are you sure you want to delete your account and medical profile?');">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="dropdown-item" style="color: var(--primary);">
                                 <span>Delete Account</span>
@@ -654,7 +512,7 @@
                             <span>&rarr;</span>
                         </a>
                     </div>
-                </div>
+                </details>
             </div>
         </header>
 
@@ -680,14 +538,14 @@
                     <span>Available Doctors</span>
                 </div>
                 <div class="stat-box">
-                    <strong>@(ViewBag.OpenSlotsCount ?? 0)</strong>
+                    <strong>@openSlotsCount</strong>
                     <span>Open Slots</span>
                 </div>
             </div>
         </section>
 
         <div class="section-title">
-            <h2> Available Doctors &amp; Appointments</h2>
+            <h2>Available Doctors &amp; Appointments</h2>
         </div>
 
         <div class="doctors-grid" id="doctorsGrid">
@@ -699,26 +557,27 @@
                     var spec = doc.Specialization;
                     var initials = string.Concat(
                         docName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
-    
-                    if (string.IsNullOrWhiteSpace(initials))
-                    {
-                        initials = "DR";
-                    }
+                    if (string.IsNullOrWhiteSpace(initials)) initials = "DR";
 
-                    var availableSlots = doc.DoctorSchedules?
-                        .Where(s => s.IsAvailable)
-                        .ToList() ?? new List<DoctorSchedule>();
+                    var availableSlots = doc.DoctorSchedules?.Where(s => s.IsAvailable).ToList() ?? new List<DoctorSchedule>();
+                    var isBooked = bookedDoctorIds.Contains(doc.DoctorId ?? "");
 
                     <article class="doctor-card" data-search="@($"{docName} {spec}".ToLower())">
                         <div class="doc-top">
                             <div class="doc-avatar">@initials</div>
-                            <div>
-                                <div class="doc-name">@docName</div>
-                                <span class="doc-spec">@spec</span>
+                            <div class="doc-header-row">
+                                <div>
+                                    <div class="doc-name">@docName</div>
+                                    <span class="doc-spec">@spec</span>
+                                </div>
+                                @if (isBooked)
+                                {
+                                    <span class="badge-booked">Booked</span>
+                                }
                             </div>
                         </div>
 
-                        <form method="get" action="/PatientPortal/Book">
+                        <form method="get" asp-action="Book" asp-controller="PatientPortal">
                             <div class="slot-group">
                                 <label>Select Day</label>
                                 <select name="scheduleId" required>
@@ -726,8 +585,7 @@
                                     {
                                         foreach (var s in availableSlots)
                                         {
-                                            var slotText = $"{s.DayOfWeek} ({s.StartTime:hh\\:mm} - {s.EndTime:hh\\:mm})";
-                                            <option value="@s.DoctorScheduleId">@slotText</option>
+                                            <option value="@s.DoctorScheduleId">@s.DayOfWeek (@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm"))</option>
                                         }
                                     }
                                     else
@@ -736,10 +594,11 @@
                                     }
                                 </select>
                             </div>
-                            <button type="submit" class="btn-book" style="margin-top: 14px;">Book Appointment</button>
+                            <button type="submit" class="btn-book" style="margin-top: 14px;" @(availableSlots.Any() ? "" : "disabled")>
+                                Book Appointment
+                            </button>
                         </form>
                     </article>
-
                 }
             }
             else
@@ -748,9 +607,6 @@
             }
         </div>
 
-        @{
-            var myAppointments = ViewBag.MyAppointments as List<Appointment> ?? new List<Appointment>();
-        }
         <section class="my-appointments-section">
             <div class="section-title" style="margin-bottom: 6px;">
                 <h2>My Booked Appointments</h2>
@@ -772,7 +628,7 @@
                         <tbody>
                             @foreach (var app in myAppointments)
                             {
-                                var dName = app.Doctor?.User?.UserName ?? app.Doctor?.User?.Email ?? "Doctor";
+                                var dName = app.Doctor?.User?.FullName ?? app.Doctor?.User?.UserName ?? app.Doctor?.User?.Email ?? "Doctor";
                                 var dSpec = app.Doctor?.Specialization ?? "-";
                                 <tr>
                                     <td><strong>@dName</strong></td>
@@ -781,7 +637,8 @@
                                     <td>@app.StartTime.ToString("HH:mm") - @app.EndTime.ToString("HH:mm")</td>
                                     <td><span class="status-pill">@app.Status</span></td>
                                     <td>
-                                        <form asp-action="CancelAppointment" asp-controller="PatientPortal" method="post" style="display:inline;" onsubmit="return confirm('Cancel this appointment?');">
+                                        <form asp-action="CancelAppointment" asp-controller="PatientPortal" method="post" style="display:inline;"
+                                              onsubmit="return confirm('Cancel this appointment?');">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="appointmentId" value="@app.AppointmentId" />
                                             <button type="submit" class="btn-cancel-slot">Cancel</button>
@@ -800,138 +657,42 @@
         </section>
     </div>
 
-    <!-- View Profile Modal -->
-    <div class="modal-backdrop" id="viewProfileModal" onclick="closeViewProfileModal()">
-        <div class="profile-modal">
-            <div class="modal-head">
-                <h3>Hospital HMS — Patient Medical Profile</h3>
-                <button type="button" class="modal-close" onclick="closeViewProfileModal()">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="info-grid">
-                    <div class="info-card">
-                        <small>Full Name</small>
-                        <strong>@ViewBag.FullName</strong>
-                    </div>
-                    <div class="info-card">
-                        <small>Email</small>
-                        <strong>@ViewBag.Email</strong>
-                    </div>
-                    <div class="info-card">
-                        <small>Blood Type</small>
-                        <strong>@(string.IsNullOrWhiteSpace((string)ViewBag.BloodType) ? "Not Set" : ViewBag.BloodType)</strong>
-                    </div>
-                    <div class="info-card">
-                        <small>Gender</small>
-                        <strong>@(string.IsNullOrWhiteSpace((string)ViewBag.Gender) ? "Not Set" : ViewBag.Gender)</strong>
-                    </div>
-                    <div class="info-card">
-                        <small>Allergies</small>
-                        <strong>@(string.IsNullOrWhiteSpace((string)ViewBag.Allergies) ? "None" : ViewBag.Allergies)</strong>
-                    </div>
-                    <div class="info-card">
-                        <small>Birth Date</small>
-                        <strong>@(string.IsNullOrWhiteSpace((string)ViewBag.BirthDate) ? "Not Set" : ViewBag.BirthDate)</strong>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Edit Profile Modal -->
-    <div class="modal-backdrop" id="editProfileModal" onclick="closeEditProfileModal()">
-        <div class="profile-modal">
-            <div class="modal-head">
-                <h3>Hospital HMS — Edit Medical Profile</h3>
-                <button type="button" class="modal-close" onclick="closeEditProfileModal()">&times;</button>
-            </div>
-            <form asp-action="UpdateProfile" asp-controller="PatientPortal" method="post" class="modal-body">
-                @Html.AntiForgeryToken()
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label>Full Name</label>
-                        <input type="text" name="FullName" value="@ViewBag.FullName" />
-                    </div>
-                    <div class="form-field">
-                        <label>Email</label>
-                        <input type="email" name="Email" value="@ViewBag.Email" />
-                    </div>
-                    <div class="form-field">
-                        <label>Blood Type</label>
-                        <input type="text" name="BloodType" value="@ViewBag.BloodType" placeholder="e.g. OPositive, ANegative" />
-                    </div>
-                    <div class="form-field">
-                        <label>Gender</label>
-                        <input type="text" name="genderValue" value="@ViewBag.Gender" placeholder="e.g. Male, Female" />
-                    </div>
-                    <div class="form-field">
-                        <label>Allergies</label>
-                        <input type="text" name="Allergies" value="@ViewBag.Allergies" />
-                    </div>
-                    <div class="form-field">
-                        <label>Birth Date</label>
-                        <input type="date" name="BirthDate" value="@ViewBag.BirthDate" />
-                    </div>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn-cancel" onclick="closeEditProfileModal()">Cancel</button>
-                    <button type="submit" class="btn-save">Save Changes</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <script>
-        document.querySelectorAll(".profile-modal").forEach(function (modal) {
-            modal.addEventListener("click", function (e) {
-                e.stopPropagation();
+        (function () {
+            var searchBox = document.getElementById("doctorSearch");
+            if (searchBox) {
+                searchBox.addEventListener("input", function () {
+                    var el = document.getElementById("doctorSearch");
+                    var grid = document.getElementById("doctorsGrid");
+                    if (!el || !grid) return;
+
+                    var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+                    var rawVal = desc && desc.get ? desc.get.call(el) : "";
+                    var filter = String(rawVal || "").toLowerCase().trim();
+
+                    var cards = grid.querySelectorAll(".doctor-card");
+                    cards.forEach(function (card) {
+                        var hay = (card.getAttribute("data-search") || "").toLowerCase();
+                        card.setAttribute("style", hay.indexOf(filter) > -1 ? "" : "display:none");
+                    });
+                });
+            }
+
+            document.addEventListener("click", function (event) {
+                var dd = document.getElementById("profileDropdown");
+                if (!dd || !dd.hasAttribute("open")) return;
+
+                var clickedInside = false;
+                dd.querySelectorAll("*").forEach(function (node) {
+                    if (node === event.target || node === dd) clickedInside = true;
+                });
+                if (event.target === dd) clickedInside = true;
+
+                if (!clickedInside) {
+                    dd.removeAttribute("open");
+                }
             });
-        });
-
-        function toggleProfileMenu() {
-            var dd = document.getElementById("profileDropdown");
-            if (dd) dd.classList.toggle("open");
-        }
-
-        function openViewProfileModal() {
-            var dd = document.getElementById("profileDropdown");
-            if (dd) dd.classList.remove("open");
-            var m = document.getElementById("viewProfileModal");
-            if (m) m.classList.add("open");
-        }
-
-        function closeViewProfileModal() {
-            var m = document.getElementById("viewProfileModal");
-            if (m) m.classList.remove("open");
-        }
-
-        function openEditProfileModal() {
-            var dd = document.getElementById("profileDropdown");
-            if (dd) dd.classList.remove("open");
-            var m = document.getElementById("editProfileModal");
-            if (m) m.classList.add("open");
-        }
-
-        function closeEditProfileModal() {
-            var m = document.getElementById("editProfileModal");
-            if (m) m.classList.remove("open");
-        }
-
-        function filterDoctors() {
-            var inputEl = document.getElementById("doctorSearch");
-            var filter = "";
-            if (inputEl && "value" in inputEl) {
-                filter = String(inputEl["value"] || "").toLowerCase().trim();
-            }
-            var grid = document.getElementById("doctorsGrid");
-            if (!grid) return;
-            var cards = grid.getElementsByClassName("doctor-card");
-            for (var i = 0; i < cards.length; i++) {
-                var card = cards[i];
-                var hay = String(card.getAttribute("data-search") || "").toLowerCase();
-                card.setAttribute("style", hay.indexOf(filter) > -1 ? "" : "display:none");
-            }
-        }
+        })();
     </script>
 </body>
 </html>

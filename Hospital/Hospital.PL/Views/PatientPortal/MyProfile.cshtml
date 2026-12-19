@@ -1,0 +1,360 @@
+﻿@using Hospital.BLL.ModelVM.Patients
+@model GetAllPatientVM
+@{
+    Layout = null;
+    ViewData["Title"] = "Medical Profile";
+    var userName = string.IsNullOrWhiteSpace(Model.UserName)
+        ? (User?.Identity?.Name ?? "Patient")
+        : Model.UserName;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hospital HMS</title>
+    <style>
+        :root {
+            --bg-page: #f4f7f9;
+            --bg-surface: #ffffff;
+            --bg-soft: #e9eff4;
+            --text-main: #0f2942;
+            --text-muted: #5c7082;
+            --primary: #7c1d32;
+            --primary-dark: #5e1324;
+            --accent: #22c55e;
+            --banner-grad: linear-gradient(120deg, #0b253a 0%, #133856 60%, #1d4e75 100%);
+            --border-color: #dbe3ea;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow: 0 10px 24px -12px rgba(11, 37, 58, 0.16);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.5;
+        }
+
+        .portal-wrapper {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 20px 24px 48px;
+        }
+
+        .topbar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 22px;
+            position: relative;
+            z-index: 20;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .brand-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--banner-grad);
+            color: var(--accent);
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .profile-dropdown {
+            position: relative;
+        }
+
+            .profile-dropdown summary {
+                list-style: none;
+            }
+
+                .profile-dropdown summary::-webkit-details-marker {
+                    display: none;
+                }
+
+        .user-pill-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-soft);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+
+        .user-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            width: 225px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow);
+            padding: 6px;
+            z-index: 50;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .profile-dropdown[open] .dropdown-menu {
+            display: flex;
+        }
+
+        .dropdown-menu form {
+            width: 100%;
+        }
+
+        .dropdown-item {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 8px;
+            color: var(--text-main);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-decoration: none;
+        }
+
+            .dropdown-item:hover {
+                background: var(--bg-soft);
+            }
+
+        .my-appointments-section {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+            .section-title h2 {
+                font-size: 1.2rem;
+                color: var(--text-main);
+            }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .info-card {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+        }
+
+            .info-card small {
+                display: block;
+                font-size: 0.76rem;
+                color: var(--text-muted);
+                font-weight: 600;
+                margin-bottom: 4px;
+            }
+
+            .info-card strong {
+                font-size: 0.94rem;
+                color: var(--text-main);
+            }
+
+        .modal-actions {
+            margin-top: 18px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-cancel {
+            padding: 9px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-save {
+            padding: 9px 18px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--primary);
+            color: #ffffff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+            .btn-save:hover {
+                background: var(--primary-dark);
+            }
+
+        @@media (max-width: 600px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="portal-wrapper">
+        <header class="topbar">
+            <a asp-action="Index" asp-controller="PatientPortal" class="brand">
+                <span class="brand-badge">H</span>
+                <span>Hospital HMS</span>
+            </a>
+
+            <div class="top-actions">
+                <details class="profile-dropdown" id="profileDropdown">
+                    <summary class="user-pill-btn">
+                        <span class="user-dot"></span>
+                        <span>@userName</span>
+                        <span>&#9662;</span>
+                    </summary>
+                    <div class="dropdown-menu">
+                        <a asp-action="MyProfile" asp-controller="PatientPortal" class="dropdown-item">
+                            <span>Medical Profile</span>
+                            <span>&#128100;</span>
+                        </a>
+                        <a asp-action="EditProfile" asp-controller="PatientPortal" class="dropdown-item">
+                            <span>Edit Profile</span>
+                            <span>&#9998;</span>
+                        </a>
+                        <a asp-action="MyRecords" asp-controller="PatientPortal" class="dropdown-item">
+                            <span>My Medical Records</span>
+                            <span>&#128203;</span>
+                        </a>
+                        <form asp-action="DeleteMyAccount" asp-controller="PatientPortal" method="post"
+                              onsubmit="return confirm('Are you sure you want to delete your account and medical profile?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="dropdown-item" style="color: var(--primary);">
+                                <span>Delete Account</span>
+                                <span>&#128465;</span>
+                            </button>
+                        </form>
+                        <a href="/Account/signout" class="dropdown-item" style="color: var(--primary);">
+                            <span>Sign out</span>
+                            <span>&rarr;</span>
+                        </a>
+                    </div>
+                </details>
+            </div>
+        </header>
+
+        <section class="my-appointments-section" style="margin-top: 0;">
+            <div class="section-title">
+                <h2>Patient Medical Profile</h2>
+                <a asp-action="EditProfile" asp-controller="PatientPortal" class="btn-save" style="text-decoration:none;">Edit Profile</a>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <small>Full Name</small>
+                    <strong>@Model.UserName</strong>
+                </div>
+                <div class="info-card">
+                    <small>Email</small>
+                    <strong>@Model.Email</strong>
+                </div>
+                <div class="info-card">
+                    <small>Blood Type</small>
+                    <strong>@Model.BloodType</strong>
+                </div>
+                <div class="info-card">
+                    <small>Gender</small>
+                    <strong>@Model.Gender</strong>
+                </div>
+                <div class="info-card">
+                    <small>Allergies</small>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Allergies) ? "None" : Model.Allergies)</strong>
+                </div>
+                <div class="info-card">
+                    <small>Birth Date</small>
+                    <strong>@(Model.BirthDate == default ? "Not Set" : Model.BirthDate.ToString("yyyy-MM-dd"))</strong>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <a asp-action="Index" asp-controller="PatientPortal" class="btn-cancel" style="text-decoration:none;">Back to Portal</a>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            document.addEventListener("click", function (event) {
+                var dd = document.getElementById("profileDropdown");
+                if (!dd || !dd.hasAttribute("open")) return;
+
+                var clickedInside = false;
+                dd.querySelectorAll("*").forEach(function (node) {
+                    if (node === event.target || node === dd) clickedInside = true;
+                });
+                if (event.target === dd) clickedInside = true;
+
+                if (!clickedInside) {
+                    dd.removeAttribute("open");
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
