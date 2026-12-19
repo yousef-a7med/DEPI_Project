@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Hospital.BLL.ModelVM.Patients;
+using Hospital.BLL.Service.Abstraction;
 using Hospital.DAL.DataBase;
 using Hospital.DAL.Entities;
 using Hospital.DAL.Enum;
@@ -14,42 +15,28 @@ namespace Hospital.PL.Controllers
     [Authorize(Roles = "Patient")]
     public class PatientPortalController : Controller
     {
-        private readonly IPatientService _patientService;
+        private readonly IPatientService patientService;
+        private readonly HospitalDbContext _context;
         private readonly UserManager<User> _userManager;
         private readonly SignInManager<User> _signInManager;
-        private readonly HospitalDbContext _context;
+
+        private static readonly TimeSpan SlotLength = TimeSpan.FromHours(1);
 
         public PatientPortalController(
             IPatientService patientService,
+            HospitalDbContext context,
             UserManager<User> userManager,
-            SignInManager<User> signInManager,
-            HospitalDbContext context)
+            SignInManager<User> signInManager)
         {
-            _patientService = patientService;
+            this.patientService = patientService;
+            _context = context;
             _userManager = userManager;
             _signInManager = signInManager;
-            _context = context;
         }
 
-        private async Task<User?> GetCurrentUserAsync()
+        private string? ResolvePatientEntityId(User currentUser, GetAllPatientVM? patientVm)
         {
-            return await _userManager.GetUserAsync(User);
-        }
-
-        private async Task<GetAllPatientVM?> GetCurrentPatientVmAsync(User? currentUser)
-        {
-            if (currentUser is null)
-                return null;
-
-            var allPatients = _patientService.GetAll().Item3;
-            return allPatients?.FirstOrDefault(p =>
-                p.Id == currentUser.Id ||
-                (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
-        }
-
-        private async Task<string?> ResolvePatientEntityIdAsync(User currentUser, GetAllPatientVM? patientVm)
-        {
-            var patientEntity = await _context.Patients.FirstOrDefaultAsync(p =>
+            var patientEntity = _context.Patients.FirstOrDefault(p =>
                 p.UserID == currentUser.Id ||
                 p.ID == currentUser.Id ||
                 (patientVm != null && p.ID == patientVm.Id) ||
@@ -58,10 +45,37 @@ namespace Hospital.PL.Controllers
             return patientEntity?.ID ?? patientVm?.Id;
         }
 
-        public async Task<IActionResult> Index()
+        private static System.DayOfWeek ToSystemDay(DaysOfWeek d) => d switch
         {
-            var currentUser = await GetCurrentUserAsync();
-            var patient = await GetCurrentPatientVmAsync(currentUser);
+            DaysOfWeek.Saturday => System.DayOfWeek.Saturday,
+            DaysOfWeek.Sunday => System.DayOfWeek.Sunday,
+            DaysOfWeek.Monday => System.DayOfWeek.Monday,
+            DaysOfWeek.Tuesday => System.DayOfWeek.Tuesday,
+            DaysOfWeek.Wednesday => System.DayOfWeek.Wednesday,
+            DaysOfWeek.Thursday => System.DayOfWeek.Thursday,
+            _ => System.DayOfWeek.Friday
+        };
+
+        private static List<DateTime> UpcomingDates(DaysOfWeek day, int count = 4)
+        {
+            var target = ToSystemDay(day);
+            var today = DateTime.Today;
+            var first = today.AddDays(((int)target - (int)today.DayOfWeek + 7) % 7);
+            return Enumerable.Range(0, count).Select(i => first.AddDays(7 * i)).ToList();
+        }
+
+        private static string Fmt(TimeSpan t) =>
+            DateTime.Today.Add(t).ToString("hh:mm tt", CultureInfo.InvariantCulture);
+
+        public IActionResult Index()
+        {
+            var currentUser = _userManager.GetUserAsync(User).GetAwaiter().GetResult();
+            var allResult = patientService.GetAll();
+            var patient = currentUser is null
+                ? null
+                : allResult.Item3?.FirstOrDefault(p =>
+                    p.Id == currentUser.Id ||
+                    (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
 
             ViewBag.FullName = patient?.UserName ?? currentUser?.UserName ?? User?.Identity?.Name ?? "";
             ViewBag.Email = patient?.Email ?? currentUser?.Email ?? "";
@@ -72,25 +86,25 @@ namespace Hospital.PL.Controllers
                 : "";
             ViewBag.Gender = patient?.Gender.ToString() ?? "";
 
-            var doctors = await _context.Doctors
+            var doctors = _context.Doctors
                 .Include(d => d.User)
                 .Include(d => d.DoctorSchedules)
-                .ToListAsync();
+                .ToList();
 
             ViewBag.DoctorsCount = doctors.Count;
 
             var patientId = currentUser != null
-                ? await ResolvePatientEntityIdAsync(currentUser, patient)
+                ? ResolvePatientEntityId(currentUser, patient)
                 : null;
 
             var myAppointments = string.IsNullOrWhiteSpace(patientId)
                 ? new List<Appointment>()
-                : await _context.Appointments
+                : _context.Appointments
                     .Include(a => a.Doctor).ThenInclude(d => d!.User)
                     .Where(a => a.PatientId == patientId && a.Status != "Cancelled")
                     .OrderByDescending(a => a.AppointmentDate)
                     .ThenByDescending(a => a.StartTime)
-                    .ToListAsync();
+                    .ToList();
 
             ViewBag.MyAppointments = myAppointments;
             ViewBag.BookedDoctorIds = myAppointments
@@ -103,7 +117,7 @@ namespace Hospital.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateProfile(
+        public IActionResult UpdateProfile(
             string FullName,
             string Email,
             string BloodType,
@@ -111,11 +125,15 @@ namespace Hospital.PL.Controllers
             DateTime? BirthDate,
             string genderValue)
         {
-            var currentUser = await GetCurrentUserAsync();
+            var currentUser = _userManager.GetUserAsync(User).GetAwaiter().GetResult();
             if (currentUser is null)
                 return RedirectToAction("Login", "Account");
 
-            var patient = await GetCurrentPatientVmAsync(currentUser);
+            var allResult = patientService.GetAll();
+            var patient = allResult.Item3?.FirstOrDefault(p =>
+                p.Id == currentUser.Id ||
+                (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
+
             if (patient is null)
             {
                 TempData["ErrorMessage"] = "No patient profile linked to your account was found.";
@@ -136,7 +154,7 @@ namespace Hospital.PL.Controllers
                 Gender = hasGender ? parsedGender : patient.Gender
             };
 
-            var result = _patientService.Edit(vm);
+            var result = patientService.Edit(vm);
             if (!result.Item1)
             {
                 TempData["ErrorMessage"] = result.Item2 ?? "Failed to update profile.";
@@ -146,8 +164,8 @@ namespace Hospital.PL.Controllers
             if (!string.IsNullOrWhiteSpace(Email) && Email.Trim() != currentUser.Email)
             {
                 var newEmail = Email.Trim();
-                var setEmail = await _userManager.SetEmailAsync(currentUser, newEmail);
-                var setUserName = await _userManager.SetUserNameAsync(currentUser, newEmail);
+                var setEmail = _userManager.SetEmailAsync(currentUser, newEmail).GetAwaiter().GetResult();
+                var setUserName = _userManager.SetUserNameAsync(currentUser, newEmail).GetAwaiter().GetResult();
                 if (!setEmail.Succeeded || !setUserName.Succeeded)
                 {
                     TempData["ErrorMessage"] = string.Join(" | ",
@@ -155,14 +173,14 @@ namespace Hospital.PL.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                var updateUser = await _userManager.UpdateAsync(currentUser);
+                var updateUser = _userManager.UpdateAsync(currentUser).GetAwaiter().GetResult();
                 if (!updateUser.Succeeded)
                 {
                     TempData["ErrorMessage"] = string.Join(" | ", updateUser.Errors.Select(e => e.Description));
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _signInManager.RefreshSignInAsync(currentUser);
+                _signInManager.RefreshSignInAsync(currentUser).GetAwaiter().GetResult();
             }
 
             TempData["SuccessMessage"] = "Your profile has been updated successfully.";
@@ -171,42 +189,68 @@ namespace Hospital.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteMyAccount()
+        public IActionResult DeleteMyAccount()
         {
-            var currentUser = await GetCurrentUserAsync();
+            var currentUser = _userManager.GetUserAsync(User).GetAwaiter().GetResult();
             if (currentUser is null)
                 return RedirectToAction("Login", "Account");
 
-            var patient = await GetCurrentPatientVmAsync(currentUser);
+            var allResult = patientService.GetAll();
+            var patient = allResult.Item3?.FirstOrDefault(p =>
+                p.Id == currentUser.Id ||
+                (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
+
             if (patient != null)
             {
-                var deleteResult = _patientService.Delete(patient.Id);
+                var linkedUserId = _context.Patients
+                    .Where(p => p.ID == patient.Id)
+                    .Select(p => p.UserID)
+                    .FirstOrDefault();
+
+                var deleteResult = patientService.Delete(patient.Id);
                 if (!deleteResult.Item1)
                 {
                     TempData["ErrorMessage"] = deleteResult.Item2 ?? "Failed to delete patient profile.";
                     return RedirectToAction(nameof(Index));
                 }
+
+                if (!string.IsNullOrWhiteSpace(linkedUserId))
+                {
+                    var stillUsedByPatient = _context.Patients.Any(p => p.UserID == linkedUserId);
+                    if (!stillUsedByPatient)
+                    {
+                        var linkedUser = _userManager.FindByIdAsync(linkedUserId).GetAwaiter().GetResult();
+                        if (linkedUser != null && linkedUser.Id != currentUser.Id)
+                        {
+                            _userManager.DeleteAsync(linkedUser).GetAwaiter().GetResult();
+                        }
+                    }
+                }
             }
 
-            await _signInManager.SignOutAsync();
-            await _userManager.DeleteAsync(currentUser);
+            _signInManager.SignOutAsync().GetAwaiter().GetResult();
+            _userManager.DeleteAsync(currentUser).GetAwaiter().GetResult();
 
             return RedirectToAction("Login", "Account");
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CancelAppointment(int appointmentId)
+        public IActionResult CancelAppointment(int appointmentId)
         {
-            var currentUser = await GetCurrentUserAsync();
+            var currentUser = _userManager.GetUserAsync(User).GetAwaiter().GetResult();
             if (currentUser is null)
                 return RedirectToAction("Login", "Account");
 
-            var patientVm = await GetCurrentPatientVmAsync(currentUser);
-            var patientId = await ResolvePatientEntityIdAsync(currentUser, patientVm);
+            var allResult = patientService.GetAll();
+            var patientVm = allResult.Item3?.FirstOrDefault(p =>
+                p.Id == currentUser.Id ||
+                (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
 
-            var appointment = await _context.Appointments
-                .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId && a.PatientId == patientId);
+            var patientId = ResolvePatientEntityId(currentUser, patientVm);
+
+            var appointment = _context.Appointments
+                .FirstOrDefault(a => a.AppointmentId == appointmentId && a.PatientId == patientId);
 
             if (appointment is null)
             {
@@ -215,48 +259,18 @@ namespace Hospital.PL.Controllers
             }
 
             appointment.Status = "Cancelled";
-            await _context.SaveChangesAsync();
+            _context.SaveChanges();
 
             TempData["SuccessMessage"] = "Appointment cancelled successfully.";
             return RedirectToAction(nameof(Index));
         }
 
-        // =====================================================
-        //                    الحجز (الجديد)
-        // =====================================================
-
-        private static readonly TimeSpan SlotLength = TimeSpan.FromHours(1);
-
-        // الـ enum بتاعك بيبدأ بالسبت، فلازم نحوله صراحةً (مش cast مباشر)
-        private static System.DayOfWeek ToSystemDay(DaysOfWeek d) => d switch
-        {
-            DaysOfWeek.Saturday => System.DayOfWeek.Saturday,
-            DaysOfWeek.Sunday => System.DayOfWeek.Sunday,
-            DaysOfWeek.Monday => System.DayOfWeek.Monday,
-            DaysOfWeek.Tuesday => System.DayOfWeek.Tuesday,
-            DaysOfWeek.Wednesday => System.DayOfWeek.Wednesday,
-            DaysOfWeek.Thursday => System.DayOfWeek.Thursday,
-            _ => System.DayOfWeek.Friday
-        };
-
-        // أقرب 4 تواريخ لنفس اليوم (بما فيهم النهارده لو هو نفس اليوم)
-        private static List<DateTime> UpcomingDates(DaysOfWeek day, int count = 4)
-        {
-            var target = ToSystemDay(day);
-            var today = DateTime.Today;
-            var first = today.AddDays(((int)target - (int)today.DayOfWeek + 7) % 7);
-            return Enumerable.Range(0, count).Select(i => first.AddDays(7 * i)).ToList();
-        }
-
-        private static string Fmt(TimeSpan t) => DateTime.Today.Add(t).ToString("hh:mm tt", CultureInfo.InvariantCulture);
-
-        // الخطوة 1: صفحة اختيار التاريخ والساعة
         [HttpGet]
-        public async Task<IActionResult> Book(string scheduleId, string? date)
+        public IActionResult Book(string scheduleId, string? date)
         {
-            var schedule = await _context.DoctorSchedule
+            var schedule = _context.DoctorSchedule
                 .Include(s => s.Doctor).ThenInclude(d => d!.User)
-                .FirstOrDefaultAsync(s => s.DoctorScheduleId == scheduleId && s.IsAvailable);
+                .FirstOrDefault(s => s.DoctorScheduleId == scheduleId && s.IsAvailable);
 
             if (schedule?.Doctor is null)
             {
@@ -268,17 +282,15 @@ namespace Hospital.PL.Controllers
             var selected = dates.FirstOrDefault(d => d.ToString("yyyy-MM-dd") == date);
             if (selected == default) selected = dates[0];
 
-            // الساعات المحجوزة بالفعل عند الدكتور في اليوم ده
             var dayStart = selected.Date;
             var dayEnd = dayStart.AddDays(1);
-            var booked = await _context.Appointments
+            var booked = _context.Appointments
                 .Where(a => a.DoctorId == schedule.DoctorId &&
                             a.AppointmentDate >= dayStart && a.AppointmentDate < dayEnd &&
                             a.Status != "Cancelled")
                 .Select(a => new { a.StartTime, a.EndTime })
-                .ToListAsync();
+                .ToList();
 
-            // توليد ساعات الفترة: كل ساعة موعد
             var slots = new List<SlotOption>();
             var cur = schedule.StartTime.ToTimeSpan();
             var windowEnd = schedule.EndTime.ToTimeSpan();
@@ -286,7 +298,6 @@ namespace Hospital.PL.Controllers
 
             while (cur + SlotLength <= windowEnd)
             {
-                // لو التاريخ النهارده، نخفي الساعات اللي عدّت
                 var passed = selected.Date == now.Date && cur <= now.TimeOfDay;
                 if (!passed)
                 {
@@ -294,7 +305,6 @@ namespace Hospital.PL.Controllers
                     {
                         Value = cur.ToString(@"hh\:mm"),
                         Label = $"{Fmt(cur)} - {Fmt(cur + SlotLength)}",
-                        // الساعة تعتبر محجوزة لو أي موعد (حتى القديم الطويل) بيتداخل معاها
                         Taken = booked.Any(b => b.StartTime.TimeOfDay < cur + SlotLength &&
                                                 cur < b.EndTime.TimeOfDay)
                     });
@@ -317,25 +327,28 @@ namespace Hospital.PL.Controllers
             return View(vm);
         }
 
-        // الخطوة 2: تأكيد الحجز (كل التحققات هنا، مش بنثق في اللي جاي من الفورم)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ConfirmBooking(string scheduleId, string date, string time)
+        public IActionResult ConfirmBooking(string scheduleId, string date, string time)
         {
-            var currentUser = await GetCurrentUserAsync();
+            var currentUser = _userManager.GetUserAsync(User).GetAwaiter().GetResult();
             if (currentUser is null)
                 return RedirectToAction("Login", "Account");
 
-            var patientVm = await GetCurrentPatientVmAsync(currentUser);
-            var patientId = await ResolvePatientEntityIdAsync(currentUser, patientVm);
+            var allResult = patientService.GetAll();
+            var patientVm = allResult.Item3?.FirstOrDefault(p =>
+                p.Id == currentUser.Id ||
+                (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
+
+            var patientId = ResolvePatientEntityId(currentUser, patientVm);
             if (string.IsNullOrWhiteSpace(patientId))
             {
                 TempData["ErrorMessage"] = "No patient profile linked to your account was found.";
                 return RedirectToAction(nameof(Index));
             }
 
-            var schedule = await _context.DoctorSchedule
-                .FirstOrDefaultAsync(s => s.DoctorScheduleId == scheduleId && s.IsAvailable);
+            var schedule = _context.DoctorSchedule
+                .FirstOrDefault(s => s.DoctorScheduleId == scheduleId && s.IsAvailable);
 
             if (schedule is null || string.IsNullOrWhiteSpace(schedule.DoctorId))
             {
@@ -350,14 +363,12 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Book), new { scheduleId });
             }
 
-            // التاريخ لازم يكون من التواريخ المسموحة لنفس يوم الجدول
             if (!UpcomingDates(schedule.DayOfWeek).Contains(day.Date))
             {
                 TempData["ErrorMessage"] = "This date is not available for the selected schedule.";
                 return RedirectToAction(nameof(Book), new { scheduleId });
             }
 
-            // الساعة لازم تكون جوه فترة الدكتور وعلى نظام الساعة
             var winStart = schedule.StartTime.ToTimeSpan();
             var winEnd = schedule.EndTime.ToTimeSpan();
             if (t < winStart || t + SlotLength > winEnd || (t - winStart).TotalMinutes % 60 != 0)
@@ -375,8 +386,7 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Book), new { scheduleId, date });
             }
 
-            // منع تكرار الحجز: الدكتور مش فاضي في الميعاد ده
-            var doctorBusy = await _context.Appointments.AnyAsync(a =>
+            var doctorBusy = _context.Appointments.Any(a =>
                 a.DoctorId == schedule.DoctorId &&
                 a.StartTime < endDateTime && startDateTime < a.EndTime &&
                 a.Status != "Cancelled");
@@ -387,8 +397,7 @@ namespace Hospital.PL.Controllers
                 return RedirectToAction(nameof(Book), new { scheduleId, date });
             }
 
-            // ومنع المريض يحجز مع دكتورين في نفس الوقت
-            var patientBusy = await _context.Appointments.AnyAsync(a =>
+            var patientBusy = _context.Appointments.Any(a =>
                 a.PatientId == patientId &&
                 a.StartTime < endDateTime && startDateTime < a.EndTime &&
                 a.Status != "Cancelled");
@@ -410,37 +419,39 @@ namespace Hospital.PL.Controllers
             };
 
             _context.Appointments.Add(appointment);
-            await _context.SaveChangesAsync();
+            _context.SaveChanges();
 
             TempData["SuccessMessage"] =
                 $"Your appointment is booked on {day:dddd, dd MMM yyyy} at {Fmt(t)}.";
             return RedirectToAction(nameof(Index));
         }
 
-        // =====================================================
-        //            سجلي الطبي (المريض يشوف التشخيص والوصفة)
-        // =====================================================
-        public async Task<IActionResult> MyRecords()
+        public IActionResult MyRecords()
         {
-            var currentUser = await GetCurrentUserAsync();
+            var currentUser = _userManager.GetUserAsync(User).GetAwaiter().GetResult();
             if (currentUser is null)
                 return RedirectToAction("Login", "Account");
 
-            var patientVm = await GetCurrentPatientVmAsync(currentUser);
-            var patientId = await ResolvePatientEntityIdAsync(currentUser, patientVm);
+            var allResult = patientService.GetAll();
+            var patientVm = allResult.Item3?.FirstOrDefault(p =>
+                p.Id == currentUser.Id ||
+                (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
+
+            var patientId = ResolvePatientEntityId(currentUser, patientVm);
 
             var patient = string.IsNullOrWhiteSpace(patientId)
                 ? null
-                : await _context.Patients.FirstOrDefaultAsync(p => p.ID == patientId);
+                : _context.Patients.FirstOrDefault(p => p.ID == patientId);
 
             if (patient is null)
             {
-                TempData["ErrorMessage"] = "No patient profile linked to your account was found.";
+                TempData["ErrorMessage"] = allResult.Item1
+                    ? "No patient profile linked to your account was found."
+                    : (allResult.Item2 ?? "No patient profile linked to your account was found.");
                 return RedirectToAction(nameof(Index));
             }
 
-            // كشوفات المريض ده هو بس (من أي دكتور)
-            var records = await _context.Set<MedicalRecord>()
+            var records = _context.Set<MedicalRecord>()
                 .Include(r => r.Appointment)
                 .Include(r => r.Doctor).ThenInclude(d => d!.User)
                 .Include(r => r.Prescriptions)
@@ -448,7 +459,7 @@ namespace Hospital.PL.Controllers
                         .ThenInclude(i => i.Medication)
                 .Where(r => r.Appointment != null && r.Appointment.PatientId == patient.ID)
                 .OrderByDescending(r => r.CreatedAt)
-                .ToListAsync();
+                .ToList();
 
             var vm = new PatientHistoryVM
             {
@@ -484,10 +495,17 @@ namespace Hospital.PL.Controllers
             return View(vm);
         }
 
-        public async Task<IActionResult> MyProfile()
+        public IActionResult MyProfile()
         {
-            var currentUser = await GetCurrentUserAsync();
-            var patient = await GetCurrentPatientVmAsync(currentUser);
+            var currentUser = _userManager.GetUserAsync(User).GetAwaiter().GetResult();
+            if (currentUser is null)
+                return RedirectToAction("Login", "Account");
+
+            var allResult = patientService.GetAll();
+            var patient = allResult.Item3?.FirstOrDefault(p =>
+                p.Id == currentUser.Id ||
+                (!string.IsNullOrEmpty(currentUser.Email) && p.Email == currentUser.Email));
+
             if (patient is null)
                 return NotFound("No patient profile linked to your account was found.");
 
