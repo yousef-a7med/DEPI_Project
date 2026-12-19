@@ -3,7 +3,7 @@ namespace Hospital.PL.Models
 {
     public class DoctorProfileVM
     {
-        // بتتعدل 
+        // الي الدكتور يقدر يعدلها 
         [Required(ErrorMessage = "Full name is required."), StringLength(100)]
         public string FullName { get; set; } = "";
 

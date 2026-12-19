@@ -12,7 +12,7 @@
         public int PendingCount { get; set; }
         public int PatientsCount { get; set; }
         public int CompletedThisMonth { get; set; }
-
+        //دول عشاااان المواعيد 
         public List<AppointmentRow> Today { get; set; } = new();
         public List<AppointmentRow> Upcoming { get; set; } = new();
         public List<AppointmentRow> Overdue { get; set; } = new();

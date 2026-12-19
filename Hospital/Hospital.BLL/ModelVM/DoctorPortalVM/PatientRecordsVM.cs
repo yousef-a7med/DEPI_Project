@@ -1,6 +1,6 @@
 ﻿namespace Hospital.PL.Models
 {
-    // ---------- قايمة المرضى ----------
+    
     public class PatientsListVM
     {
         public List<PatientRow> Patients { get; set; } = new();
@@ -16,7 +16,7 @@
         public string LastAppointment { get; set; } = "";
     }
 
-    // ---------- سجل مريض واحد ----------
+    //  بينات المريض 
     public class PatientHistoryVM
     {
         public string Id { get; set; } = "";
@@ -32,7 +32,7 @@
     public class RecordVM
     {
         public string Date { get; set; } = "";
-        public string DoctorName { get; set; } = "";       // بتظهر في صفحة المريض
+        public string DoctorName { get; set; } = "";       //  بتظهر في عند المريض بس
         public string Symptoms { get; set; } = "";
         public string Diagnosis { get; set; } = "";
         public string TreatmentPlan { get; set; } = "";
